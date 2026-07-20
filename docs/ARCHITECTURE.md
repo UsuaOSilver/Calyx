@@ -10,9 +10,9 @@
 
 ## Overview
 
-Calyx is a smart contract security analysis system built for the SJSU CSCI 490
-capstone (due May 8, 2026). It combines three complementary detection layers into a unified
-pipeline and implements a full SKANF-style bytecode analysis path for closed-source contracts
+Calyx is a smart contract security analysis system that combines three complementary
+detection layers into a unified pipeline and implements a full SKANF-style bytecode
+analysis path for closed-source contracts
 (Gap 1: CFG deobfuscation, Gap 2: static taint analysis, Gap 3: fork-EVM exploit validation).
 All detection is LLM-free — no external API keys required for analysis.
 
@@ -187,7 +187,8 @@ INPUT
 | Deployment Pipeline | `analysis/deployment_pipeline.py` | REAL | Stage 9 orchestrator: watch → BytecodePipeline → classify → alert |
 | RAG Retriever | `detectors/claude_scanner/rag.py` | REAL | EVMbench index: 472 docs (118 ground_truth + 120 gold_audit + 234 negatives); auto-wired to AuditAgent |
 | Risk Scorer | `detectors/risk_scorer/scorer.py` | REAL | 3-signal weighted + confirmed bonus |
-| FastAPI Server | `api/server.py` | PRODUCTION | 5 endpoints (no LLM) |
+| FastAPI Server | `api/server.py` | PRODUCTION | `/analyze` returns `adversarial_classification` + `adversarial_score` for Snap |
+| MetaMask Snap | `calyx-snap/packages/snap/src/index.tsx` | PRODUCTION | `onTransaction` hook → POST `/analyze` → risk badge (🚨 CRITICAL/✅ SAFE) inside wallet |
 
 ### Not Available / Out of Scope
 
@@ -195,9 +196,9 @@ INPUT
 |---|---|---|
 | Claude Scanner | `detectors/claude_scanner/scanner.py` | **No API credits** — not implemented |
 | Prompt Templates | `detectors/claude_scanner/prompts.py` | Superseded by LLM-free detection |
-| Multi-Agent | `detectors/claude_scanner/multi_agent.py` | Not in capstone scope |
+| Multi-Agent | `detectors/claude_scanner/multi_agent.py` | Out of scope |
 | Mempool Monitor | `detectors/mempool_monitor/` | Built (MempoolListener + ContractAnalysisCache); requires MEMPOOL_WS_URL to run live |
-| EigenLayer / Privy / Gnosis / Dune | `integrations/*/` | Not in capstone scope |
+| EigenLayer / Privy / Gnosis / Dune | `integrations/*/` | Out of scope |
 
 ---
 
@@ -273,10 +274,10 @@ Benchmark flag: `python scripts/benchmark_evmbench_detect.py --bytecode` — run
 | LLM auditing | ❌ | ✅ Stage 8: `AuditAgent` — Anthropic/Gemini/Groq/OpenAI; RAG augmentation (NyxLLM 2.0 ICL pattern); author-endorsed direction |
 | Pre-attack deployment detection | ❌ (explicit future direction) | ✅ Stage 9: `AdversarialClassifier` + `DeploymentWatcher`; LookAhead-style 6-signal weighted classifier; only tool combining deobfuscation + taint + GNN + similarity |
 
-Live result (2026-03-04): MEV bot `0x00000000003b3cc22af3ae1eac0440bcee416b40`
-- 3 findings: AM1 CRITICAL, AM2 HIGH, AM5 CRITICAL
-- AM1/AM2 detected by TaintAnalyzer (static taint); AM6/AM8 also by TaintAnalyzer (SoK extensions)
-- AM3/AM4/AM5/AM7/AM8 (pattern-level) by AMPatternDetector; AM7/AM8 added from SoK DeFi Attacks (arXiv:2208.13035)
+Live result (2026-04-13, re-run): MEV bot `0x00000000003b3cc22af3ae1eac0440bcee416b40`
+- 5 findings: AM2 × 3 HIGH (PC 603, 705, 6078), AM3 × 2 MEDIUM (PC 8928, 9137)
+- AM1 suppressed by caller_guarded=True (CALLER+EQ+JUMPI guard detected)
+- AM2/AM3 detected by TaintAnalyzer + AMPatternDetector; GNN 0.998; Risk CRITICAL/0.822
 - Original live scan used Claude API — now fully reproduced LLM-free via BytecodePipeline
 
 ---
@@ -325,7 +326,7 @@ Full summaries: `docs/research/RESEARCH_SYNTHESIS_SKANF.md`
 | SoK DeFi Attacks (Liyi Zhou et al., IEEE S&P 2023, arXiv:2208.13035) | `similarity_scanner.py` (n-gram Jaccard, 80% threshold); AM6/AM7/AM8 taxonomy extensions; 56% non-atomic attack finding motivates Stage 9 |
 | LookAhead (FSE 2025) | `AdversarialClassifier` signal weights and thresholds (F1=0.8966 baseline; Calyx adds deobfuscation advantage) |
 | FinDet (2025, arXiv:2509.18934) | BAC=0.9374 stretch target for `AdversarialClassifier` |
-| SKANF author Discord Q&A (Sen Yang, Mar 2026) | Failure-reason codes confirmed as Calyx-only innovation; AI agent direction explicitly endorsed; Alchemy confirmed as archive RPC; Clara dataset recommended for testing. |
+| SKANF author Discord Q&A (Sen Yang, Mar 2026) | Failure-reason codes confirmed as Calyx-only innovation; AI agent direction explicitly endorsed; Alchemy confirmed as archive RPC. |
 
 ---
 
@@ -359,6 +360,6 @@ From Sen Yang (SKANF author) Discord Q&A, March 2026:
 | Dataset | Source | Size | Use for Calyx |
 |---|---|---|---|
 | SKANF MEV bot corpus | Google Drive artifact (private repos) | 6,554 MEV bots, 1,030 vulnerable | Ground truth for bytecode pipeline tuning |
-| Clara | [clarahacks.com](https://clarahacks.com) | 300+ incidents (growing ~1.5/day as of Mar 2026) | Live DeFi exploit feed; contract addresses for `demo_pipeline.py` |
+| Clara | [clarahacks.com](https://clarahacks.com) | 300+ incidents (as of Mar 2026) | **Inaccessible — 404 as of 2026-04-15.** Originally planned for OOD evaluation. |
 | Rekt | rekt.news | 281 historical exploits | Used in CalyxGNN training dataset |
 | DeFi Attacks SoK | arXiv:2208.13035 (Liyi Zhou, IEEE S&P) | Systematic taxonomy | Classification framework background |

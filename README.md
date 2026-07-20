@@ -50,8 +50,9 @@ Calyx is a dual-layer blockchain security system combining Graph Neural Networks
 | **Deployment Pipeline** | Watches new deployments → BytecodePipeline → classify → alert (optional LLM audit) | Production-ready |
 | **AI Audit Agent** | Stage 8: LLM security report via Anthropic/Gemini/Groq/OpenAI + RAG augmentation | Production-ready |
 | **Context Builder** | TAC-style CFG summary + structured JSON/markdown context for LLM (arXiv:2506.19624) | Production-ready |
+| **MetaMask Snap** | Transaction-insight hook: intercepts pre-sign, calls `/analyze`, shows risk badge in wallet | Production-ready |
 | **Slither Analyzer** | Static analysis wrapper, 90+ detectors | Production-ready |
-| **FastAPI Server** | REST API with detection endpoints | Production-ready |
+| **FastAPI Server** | REST API with detection endpoints; returns `adversarial_classification` for Snap | Production-ready |
 | **Etherscan Client** | Multi-network bytecode + source fetching | Production-ready |
 
 ---
@@ -314,7 +315,12 @@ calyx/
 │           └── best_model.pt       # Reference: F1=0.994 on DeFiHackLabs real data
 │
 ├── api/
-│   └── server.py                   # FastAPI server, 5 endpoints
+│   └── server.py                   # FastAPI server; returns adversarial_classification for Snap
+│
+├── calyx-snap/
+│   └── packages/
+│       ├── snap/src/index.tsx       # MetaMask Snap: onTransaction hook → POST /analyze → risk badge
+│       └── site/                   # Gatsby companion site for snap installation
 │
 ├── integrations/
 │   ├── etherscan_client.py         # Multi-network bytecode + source fetching (V2 API)
@@ -337,7 +343,6 @@ calyx/
 │   ├── ARCHITECTURE.md             # This file
 │   ├── RESULTS.md                  # Benchmark results + competitive comparison
 │   ├── PROGRESS.md                 # Development log by week
-│   ├── HACKATHON_BUILD_PLAN.md     # Commit-by-commit build guide
 │   └── research/                   # Paper summaries and synthesis
 │
 ├── evmbench/                       # EVMbench frontier-evals integration
@@ -357,12 +362,41 @@ Key papers informing the architecture (21 reviewed):
 4. **LLM-SmartAudit** — Multi-agent conversation system
 5. **NyxLLM 2.0** — ICL + adversarial prompting (+22% F1)
 6. **RAG-LLM** — Vector store retrieval (62.7% guided detection)
-7. **DeFi Attacks SoK** (Liyi Zhou, IEEE S&P, arXiv:2208.13035) — systematic DeFi attack taxonomy; basis for [Clara](https://clarahacks.com) live exploit dataset.
+7. **DeFi Attacks SoK** (Liyi Zhou, IEEE S&P, arXiv:2208.13035) — systematic DeFi attack taxonomy; basis for AM6–AM8 detector extensions and `similarity_scanner.py` fingerprint taxonomy.
 8. **Smart-LLaMA, SymGPT, CKG-LLM, LightCross, TRACE, SmartLLMSentry, DeCoAgent** — Additional techniques
 
-**Live attack dataset:** [Clara](https://clarahacks.com) — real-time DeFi exploit intelligence, 300+ incidents (growing ~1.5/day). Contract addresses from recent incidents can be piped directly into `demo_pipeline.py --address`.
-
 Key finding: Hybrid GNN + Static achieves strong recall (1.000); SKANF-style bytecode pipeline catches vulnerabilities in closed-source contracts that every other tool produces zero output on.
+
+---
+
+## MetaMask Snap
+
+The `calyx-snap/` directory contains a MetaMask Snap that brings Calyx analysis into the wallet UI before the user signs a transaction.
+
+### How it works
+
+1. MetaMask fires `onTransaction` for every outgoing transaction
+2. The snap extracts `transaction.to` and POSTs to `http://127.0.0.1:8000/analyze`
+3. It reads `risk_level`, `adversarial_classification`, and `am_types_found` from the response
+4. A risk badge is rendered inside MetaMask's confirmation screen:
+   - **CRITICAL or adversarial** → 🚨 red panel, vulnerability list, "REJECT" recommendation, copyable address
+   - **Otherwise** → ✅ green panel, risk level, no severe threats detected
+
+### API dependency
+
+The snap requires the Calyx API server running locally (`uvicorn api.server:app --port 8000`). The `/analyze` endpoint returns two snap-specific fields:
+- `adversarial_classification` — `adversarial` / `suspicious` / `benign` (from Stage 9)
+- `adversarial_score` — float [0,1]
+
+### Install (development)
+
+```bash
+cd calyx-snap
+yarn install
+yarn start          # builds snap + serves Gatsby companion site at http://localhost:8000
+```
+
+Then in MetaMask Flask: connect to `http://localhost:8000` and install the snap.
 
 ---
 
