@@ -48,6 +48,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from detectors.bytecode_analyzer.taint_analyzer import TaintAnalyzer
 from detectors.bytecode_analyzer.cfg_profiler import AMPatternDetector
+from detectors.bytecode_analyzer.hexutil import strip_0x
 
 ta = TaintAnalyzer()
 det = AMPatternDetector()
@@ -58,8 +59,8 @@ det = AMPatternDetector()
 # ---------------------------------------------------------------------------
 
 def h(bcode: str) -> str:
-    """Strip 0x prefix for readability, add it back."""
-    return "0x" + bcode.lstrip("0x")
+    """Normalize to a single 0x prefix, preserving leading zero bytes."""
+    return "0x" + strip_0x(bcode)
 
 
 # ---------------------------------------------------------------------------
@@ -382,6 +383,47 @@ class TestAM8Detection(unittest.TestCase):
         self.assertNotIn("AM8", result["am_types_found"])
 
 
+class TestAM6Detection(unittest.TestCase):
+    """
+    AM6 — price oracle manipulation: storage written from external call output.
+    RETURNDATACOPY marks the destination memory as "return_data"; an MLOAD from
+    that region feeding an SSTORE fires AM6 (SoK DeFi Attacks arXiv:2208.13035).
+    """
+
+    # External CALL → RETURNDATACOPY → MLOAD → SSTORE
+    BYTECODE_AM6 = (
+        "0x"
+        # External CALL (returns some data)
+        "6000600060006000600060006001f1"
+        # RETURNDATASIZE → stack has size
+        "3d"
+        # PUSH1 0 / PUSH1 0 for RETURNDATACOPY(destOff=0, srcOff=0, len=size)
+        "6000" "6000"
+        # RETURNDATACOPY — taints memory at offset 0 as "return_data"
+        "3e"
+        # MLOAD from offset 0
+        "6000" "51"
+        # SSTORE to slot 1
+        "6001" "55"
+    )
+
+    def test_am6_detected_from_returndatacopy_to_sstore(self):
+        result = ta.analyze(self.BYTECODE_AM6)
+        self.assertIn("AM6", result["am_types_found"])
+
+    def test_am6_taint_source_is_return_data(self):
+        result = ta.analyze(self.BYTECODE_AM6)
+        am6 = [f for f in result["findings"] if f["type"] == "AM6"]
+        self.assertTrue(am6)
+        self.assertEqual(am6[0]["taint_source"], "return_data")
+
+    def test_am6_not_detected_without_external_call(self):
+        """SSTORE of a constant — no external call output involved."""
+        bcode = "0x" + "6000" "51" "6001" "55"
+        result = ta.analyze(bcode)
+        self.assertNotIn("AM6", result["am_types_found"])
+
+
 # ---------------------------------------------------------------------------
 # Documented gaps / known limitations
 # ---------------------------------------------------------------------------
@@ -392,43 +434,6 @@ class TestDocumentedGaps(unittest.TestCase):
     They are expected to PASS (verifying the gap exists), not fail.
     When the gap is addressed, these tests should be updated.
     """
-
-    def test_am6_gap_returndatacopy_does_not_propagate_memory_taint(self):
-        """
-        SKANF Gap: RETURNDATACOPY should mark memory as 'return_data' tainted.
-        An MLOAD from that offset, followed by SSTORE, should fire AM6.
-
-        Current behavior: RETURNDATACOPY just pops its 3 stack args but does NOT
-        write any taint to mem_taint. Consequently, AM6 never fires from taint analysis.
-
-        This is a known limitation documented here as a regression guard.
-        """
-        # Construct: external CALL → RETURNDATACOPY → MLOAD → SSTORE
-        # External CALL:  60 00 60 00 60 00 60 00 60 00 60 00 60 01 f1
-        # RETURNDATASIZE: 3d  (pushes size onto stack)
-        # PUSH1 0 / PUSH1 0: for RETURNDATACOPY args (destOffset, offset, length)
-        # RETURNDATACOPY: 3e
-        # MLOAD offset 0: 60 00 51
-        # SSTORE slot 0:  60 00 55
-        bcode = (
-            "0x"
-            # External CALL (returns some data)
-            "6000600060006000600060006001f1"
-            # RETURNDATASIZE → stack has size
-            "3d"
-            # PUSH1 0 / PUSH1 0 for RETURNDATACOPY(destOff=0, srcOff=0, len=size)
-            "6000" "6000"
-            # RETURNDATACOPY (pops 3 args)
-            "3e"
-            # MLOAD from offset 0
-            "6000" "51"
-            # SSTORE to slot 1
-            "6001" "55"
-        )
-        result = ta.analyze(bcode)
-        # AM6 is NOT currently detected — this documents the gap
-        self.assertNotIn("AM6", result["am_types_found"],
-                         "AM6 detection via RETURNDATACOPY taint not yet implemented")
 
     def test_am8_taint_gap_sload_storage_taint_not_tracked_through_delegatecall(self):
         """
