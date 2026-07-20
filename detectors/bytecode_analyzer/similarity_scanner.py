@@ -16,7 +16,7 @@ Methodology (SoK DeFi Attacks, Liyi Zhou et al., IEEE S&P 2023, arXiv:2208.13035
 The built-in corpus encodes fingerprints for five exploit families
 (reentrancy/AM1, price oracle/AM6, flash loan/AM5, proxy hijack/AM8,
 approval drain/AM4). In production, extend by calling build_corpus()
-with Clara (clarahacks.com) contract addresses.
+with Rekt or DeFiHackLabs contract addresses.
 
 Usage:
     from detectors.bytecode_analyzer.similarity_scanner import SimilarityScanner
@@ -52,7 +52,7 @@ _SIMILARITY_THRESHOLD = 0.35
 #
 # NOTE: These are heuristic fingerprints derived from the attack taxonomy's
 # structural descriptions, not from live exploit bytecode. For production use,
-# extend via build_corpus() with real Clara/Rekt contract addresses.
+# extend via build_corpus() with real Rekt/DeFiHackLabs contract addresses.
 
 _BUILTIN_CORPUS: Dict[str, Set[Tuple[str, ...]]] = {
     # AM1: Reentrancy — attacker-controlled call target, state update after CALL
@@ -160,7 +160,7 @@ class SimilarityScanner:
 
         Args:
             label:        Exploit family label, e.g. "reentrancy_am1" or a
-                          Clara incident ID like "clara_2026_03_01".
+                          source incident ID like "rekt_2026_03_01".
             bytecode_hex: Hex bytecode of the known-exploit contract.
         """
         ngrams = _extract_ngrams(bytecode_hex, self._n)
