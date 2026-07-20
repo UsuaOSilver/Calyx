@@ -158,7 +158,7 @@ INPUT
 | Component | File | Status | Key Metric |
 |---|---|---|---|
 | Calldata Verifier | `detectors/calldata_verifier/verifier.py` | PRODUCTION | 8/8 tests pass |
-| GNN Model | `models/gnn/model.py` | REAL | F1=0.994, Recall=0.987 |
+| GNN Model | `models/gnn/model.py` | REAL | F1=0.878, Recall=0.840 (in-distribution — see caveat) |
 | GNN Analyzer | `detectors/gnn_analyzer/analyzer.py` | REAL | Wired to bytecode_model.pt |
 | Slither Wrapper | `analysis/static/slither_analyzer.py` | REAL | Hybrid Recall=1.000 |
 | Hybrid Analyzer | `analysis/hybrid_analyzer.py` | REAL | F1=0.817 |

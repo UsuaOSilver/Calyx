@@ -73,7 +73,7 @@ because it was evaluated on a larger, more diverse dataset.
 | System | F1 | Recall | Precision | Notes |
 |---|---|---|---|---|
 | **Calyx GNN (bytecode_model.pt)** | **0.878** | 0.840 | 0.920 | Real + synthetic, 13,901 graphs, mean+max pooling |
-| **Calyx GNN (best_model.pt)** | **0.994** | 1.000 | — | Real DeFiHackLabs distribution |
+| **Calyx GNN (best_model.pt)** | **0.994** | 1.000 | — | Single-source val, random split — not leakage-controlled; not comparable to the rows below |
 | ReDetect (Sichuan Univ., 2025) | — | 0.983 | 0.946 | 45-contract ground truth, GAT+taint |
 | Mythril (baseline) | — | 0.68 | 0.76 | Standard symbolic execution |
 | Slither (baseline) | — | ~0.48 | — | Static analysis only |

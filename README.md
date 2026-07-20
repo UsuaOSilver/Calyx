@@ -312,7 +312,7 @@ calyx/
 │       ├── bytecode_graph_builder.py  # Bytecode → CFG graphs (16-dim features)
 │       └── checkpoints/
 │           ├── bytecode_model.pt   # Production: F1=0.878 on 13,901 graphs
-│           └── best_model.pt       # Reference: F1=0.994 on DeFiHackLabs real data
+│           └── best_model.pt       # Reference only: F1=0.994 single-source val, not leakage-controlled
 │
 ├── api/
 │   └── server.py                   # FastAPI server; returns adversarial_classification for Snap
