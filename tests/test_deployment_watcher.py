@@ -11,7 +11,7 @@ import asyncio
 import sys
 import os
 import unittest
-from unittest.mock import MagicMock, patch, AsyncMock
+from unittest.mock import MagicMock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -34,23 +34,36 @@ def _mock_client(bytecode="0x" + "60806040" * 50):
     return client
 
 
-def _mock_internal_txns_response(creations):
-    """Build a mock requests.get response for txlistinternal."""
-    mock_resp = MagicMock()
-    mock_resp.json.return_value = {
-        "status": "1",
-        "result": [
-            {
-                "type": c.get("type", "create"),
-                "contractAddress": c["address"],
-                "from": c.get("deployer", "0xdeployer"),
-                "hash": c.get("tx_hash", "0xhash123"),
-                "blockNumber": str(c.get("block_number", 19000000)),
-            }
-            for c in creations
-        ],
-    }
-    return mock_resp
+def _mock_v2_proxy(latest_block, blocks=None, receipts=None):
+    """
+    Build a side_effect for DeploymentWatcher._v2_proxy mimicking Etherscan V2:
+      eth_blockNumber            → hex(latest_block)
+      eth_getBlockByNumber       → blocks[tag] (dict with "number" + "transactions")
+      eth_getTransactionReceipt  → receipts[txhash]
+    """
+    blocks = blocks or {}
+    receipts = receipts or {}
+
+    def side_effect(action, extra=None):
+        if action == "eth_blockNumber":
+            return hex(latest_block)
+        if action == "eth_getBlockByNumber":
+            return blocks.get(extra["tag"])
+        if action == "eth_getTransactionReceipt":
+            return receipts.get(extra["txhash"])
+        return None
+
+    return side_effect
+
+
+def _mock_block(number, txns):
+    """Build an eth_getBlockByNumber result with full transactions."""
+    return {"number": hex(number), "transactions": txns}
+
+
+def _creation_tx(tx_hash, deployer="0xdeployer"):
+    """A direct contract-creation transaction (`to` is null)."""
+    return {"to": None, "hash": tx_hash, "from": deployer}
 
 
 # ── Tests ─────────────────────────────────────────────────────────────────────
@@ -96,13 +109,19 @@ class TestGetRecentCreations(unittest.TestCase):
         client = _mock_client()
         w = DeploymentWatcher(client, on_deploy=lambda *a: None)
 
-        mock_resp = _mock_internal_txns_response([
-            {"address": "0xnewcontract1", "type": "create", "block_number": 19000100},
-            {"address": "0xnewcontract2", "type": "create2", "block_number": 19000101},
-        ])
+        w._v2_proxy = MagicMock(side_effect=_mock_v2_proxy(
+            latest_block=19000001,
+            blocks={
+                hex(19000000): _mock_block(19000000, [_creation_tx("0xhash1")]),
+                hex(19000001): _mock_block(19000001, [_creation_tx("0xhash2")]),
+            },
+            receipts={
+                "0xhash1": {"contractAddress": "0xNewContract1"},
+                "0xhash2": {"contractAddress": "0xNewContract2"},
+            },
+        ))
 
-        with patch("requests.get", return_value=mock_resp):
-            creations = w._get_recent_creations(from_block=19000000)
+        creations = w._get_recent_creations(from_block=19000000)
 
         self.assertEqual(len(creations), 2)
         self.assertEqual(creations[0]["address"], "0xnewcontract1")
@@ -112,25 +131,30 @@ class TestGetRecentCreations(unittest.TestCase):
         client = _mock_client()
         w = DeploymentWatcher(client, on_deploy=lambda *a: None)
 
-        mock_resp = _mock_internal_txns_response([
-            {"address": "0xnewcontract1", "type": "create", "block_number": 19000100},
-            {"address": "0xnotacreate", "type": "call", "block_number": 19000102},
-        ])
+        w._v2_proxy = MagicMock(side_effect=_mock_v2_proxy(
+            latest_block=19000000,
+            blocks={
+                hex(19000000): _mock_block(19000000, [
+                    _creation_tx("0xhash1"),
+                    {"to": "0xsomecontract", "hash": "0xhash2", "from": "0xsender"},
+                ]),
+            },
+            receipts={"0xhash1": {"contractAddress": "0xNewContract1"}},
+        ))
 
-        with patch("requests.get", return_value=mock_resp):
-            creations = w._get_recent_creations(from_block=19000000)
+        creations = w._get_recent_creations(from_block=19000000)
 
         self.assertEqual(len(creations), 1)
+        self.assertEqual(creations[0]["address"], "0xnewcontract1")
 
     def test_returns_empty_on_api_error(self):
         client = _mock_client()
         w = DeploymentWatcher(client, on_deploy=lambda *a: None)
 
-        mock_resp = MagicMock()
-        mock_resp.json.return_value = {"status": "0", "result": None}
+        # Every proxy call fails — latest block unknown, so the cycle is skipped
+        w._v2_proxy = MagicMock(return_value=None)
 
-        with patch("requests.get", return_value=mock_resp):
-            creations = w._get_recent_creations(from_block=19000000)
+        creations = w._get_recent_creations(from_block=19000000)
 
         self.assertEqual(len(creations), 0)
 
@@ -138,13 +162,22 @@ class TestGetRecentCreations(unittest.TestCase):
         client = _mock_client()
         w = DeploymentWatcher(client, on_deploy=lambda *a: None)
 
-        mock_resp = _mock_internal_txns_response([
-            {"address": "0xsame", "type": "create", "block_number": 19000100},
-            {"address": "0xsame", "type": "create", "block_number": 19000101},
-        ])
+        # Two creation txns whose receipts resolve to the same contract address
+        w._v2_proxy = MagicMock(side_effect=_mock_v2_proxy(
+            latest_block=19000000,
+            blocks={
+                hex(19000000): _mock_block(19000000, [
+                    _creation_tx("0xhash1"),
+                    _creation_tx("0xhash2"),
+                ]),
+            },
+            receipts={
+                "0xhash1": {"contractAddress": "0xSame"},
+                "0xhash2": {"contractAddress": "0xSame"},
+            },
+        ))
 
-        with patch("requests.get", return_value=mock_resp):
-            creations = w._get_recent_creations(from_block=19000000)
+        creations = w._get_recent_creations(from_block=19000000)
 
         self.assertEqual(len(creations), 1)
 
@@ -178,6 +211,17 @@ class TestPollCycle(unittest.TestCase):
     def _run(self, coro):
         return asyncio.get_event_loop().run_until_complete(coro)
 
+    def _watcher_with_one_creation(self, client, on_deploy, address="0xNew1"):
+        """Watcher primed so a single poll cycle finds exactly one deployment."""
+        w = DeploymentWatcher(client, on_deploy=on_deploy)
+        w._last_block = 19000000
+        w._v2_proxy = MagicMock(side_effect=_mock_v2_proxy(
+            latest_block=19000000,
+            blocks={hex(19000000): _mock_block(19000000, [_creation_tx("0xhash1")])},
+            receipts={"0xhash1": {"contractAddress": address}},
+        ))
+        return w
+
     def test_callback_fired_for_new_deployment(self):
         client = _mock_client()
         callback_calls = []
@@ -185,15 +229,8 @@ class TestPollCycle(unittest.TestCase):
         def on_deploy(address, bytecode, deployer, tx_hash, block):
             callback_calls.append(address)
 
-        w = DeploymentWatcher(client, on_deploy=on_deploy)
-        w._last_block = 19000000
-
-        mock_resp = _mock_internal_txns_response([
-            {"address": "0xnew1", "type": "create", "block_number": 19000100},
-        ])
-
-        with patch("requests.get", return_value=mock_resp):
-            self._run(w._poll_cycle())
+        w = self._watcher_with_one_creation(client, on_deploy)
+        self._run(w._poll_cycle())
 
         self.assertEqual(len(callback_calls), 1)
         self.assertEqual(callback_calls[0], "0xnew1")
@@ -205,31 +242,21 @@ class TestPollCycle(unittest.TestCase):
         def on_deploy(address, bytecode, deployer, tx_hash, block):
             callback_calls.append(address)
 
-        w = DeploymentWatcher(client, on_deploy=on_deploy)
+        w = self._watcher_with_one_creation(client, on_deploy)
+
+        self._run(w._poll_cycle())
+        # Rewind the cursor so the same block is rescanned and yields the same address
         w._last_block = 19000000
-
-        mock_resp = _mock_internal_txns_response([
-            {"address": "0xnew1", "type": "create", "block_number": 19000100},
-        ])
-
-        with patch("requests.get", return_value=mock_resp):
-            self._run(w._poll_cycle())
-            self._run(w._poll_cycle())  # same data again
+        self._run(w._poll_cycle())
 
         # Should only be called once due to dedup
         self.assertEqual(len(callback_calls), 1)
 
     def test_poll_increments_stats(self):
         client = _mock_client()
-        w = DeploymentWatcher(client, on_deploy=lambda *a: None)
-        w._last_block = 19000000
+        w = self._watcher_with_one_creation(client, on_deploy=lambda *a: None)
 
-        mock_resp = _mock_internal_txns_response([
-            {"address": "0xnew1", "type": "create", "block_number": 19000100},
-        ])
-
-        with patch("requests.get", return_value=mock_resp):
-            self._run(w._poll_cycle())
+        self._run(w._poll_cycle())
 
         self.assertEqual(w.stats["polls"], 1)
         self.assertEqual(w.stats["deployments_found"], 1)
@@ -242,15 +269,8 @@ class TestPollCycle(unittest.TestCase):
         async def on_deploy(address, bytecode, deployer, tx_hash, block):
             callback_calls.append(address)
 
-        w = DeploymentWatcher(client, on_deploy=on_deploy)
-        w._last_block = 19000000
-
-        mock_resp = _mock_internal_txns_response([
-            {"address": "0xnew1", "type": "create", "block_number": 19000100},
-        ])
-
-        with patch("requests.get", return_value=mock_resp):
-            self._run(w._poll_cycle())
+        w = self._watcher_with_one_creation(client, on_deploy)
+        self._run(w._poll_cycle())
 
         self.assertEqual(len(callback_calls), 1)
 
@@ -260,15 +280,8 @@ class TestPollCycle(unittest.TestCase):
         def on_deploy(address, bytecode, deployer, tx_hash, block):
             raise ValueError("callback crashed")
 
-        w = DeploymentWatcher(client, on_deploy=on_deploy)
-        w._last_block = 19000000
-
-        mock_resp = _mock_internal_txns_response([
-            {"address": "0xnew1", "type": "create", "block_number": 19000100},
-        ])
-
-        with patch("requests.get", return_value=mock_resp):
-            self._run(w._poll_cycle())
+        w = self._watcher_with_one_creation(client, on_deploy)
+        self._run(w._poll_cycle())
 
         self.assertEqual(w.stats["errors"], 1)
 
