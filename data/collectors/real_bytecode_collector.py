@@ -512,19 +512,71 @@ def split_and_save(
     out_dir: Path,
     train_frac: float = 0.70,
     val_frac:   float = 0.15,
+    strategy:   str   = "grouped",
+    seed:       int   = 42,
 ) -> Dict[str, int]:
-    random.shuffle(graphs)
-    n = len(graphs)
-    n_train = int(n * train_frac)
-    n_val   = int(n * val_frac)
+    """
+    Write train/val/test splits.
 
-    splits = {
-        "train": graphs[:n_train],
-        "val":   graphs[n_train:n_train + n_val],
-        "test":  graphs[n_train + n_val:],
-    }
+    strategy="grouped" (default): no exploit incident spans two splits, and no
+    address appears twice. DeFi exploit contracts are heavily templated — one
+    incident contributes many near-identical attacker and victim contracts — so a
+    random per-graph shuffle puts near-duplicate bytecode on both sides of the
+    boundary and the resulting metric measures memorisation.
 
+    Measured on the 13,901-graph dataset built by the previous random split:
+    87.9% of val exploit records shared an incident with train, 179 incidents
+    spanned splits, and 76 addresses appeared verbatim in more than one split.
+    Retraining under a grouped split moved test F1 from 0.855 to 0.710.
+
+    strategy="random": the old behaviour. Retained only to reproduce historical
+    numbers; it will log a warning.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    if strategy == "random":
+        log.warning(
+            "split_and_save(strategy='random') — this leaks exploit incidents across "
+            "splits and inflates F1 by ~14.5 points. Use strategy='grouped'."
+        )
+        random.shuffle(graphs)
+        n = len(graphs)
+        n_train = int(n * train_frac)
+        n_val   = int(n * val_frac)
+        splits = {
+            "train": graphs[:n_train],
+            "val":   graphs[n_train:n_train + n_val],
+            "test":  graphs[n_train + n_val:],
+        }
+    else:
+        # Reuse the assignment rules from the standalone splitter so the two
+        # cannot drift apart.
+        sys.path.insert(0, str(_REPO_ROOT))
+        from scripts.build_group_split import assign
+
+        recs = []
+        for i, g in enumerate(graphs):
+            meta = g.get("metadata") or {}
+            recs.append({
+                "split": "mem", "lineno": i,
+                "graph_id": g.get("graph_id"),
+                "incident": meta.get("incident"),
+                "address":  meta.get("address"),
+                "network":  meta.get("network"),
+                "label":    str(g.get("label", 0)),
+            })
+
+        test_frac = max(0.0, 1.0 - train_frac - val_frac)
+        mapping, stats = assign(recs, seed, val_frac, test_frac)
+        log.info(f"  Grouped split: {stats}")
+
+        splits = {"train": [], "val": [], "test": []}
+        for i, g in enumerate(graphs):
+            target = mapping.get(("mem", i))
+            if target is None:
+                continue  # dropped duplicate address
+            splits[target].append(g)
+
     counts: Dict[str, int] = {}
     for split_name, split_graphs in splits.items():
         path = out_dir / f"{split_name}.jsonl"
