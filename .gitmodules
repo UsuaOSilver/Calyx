@@ -1,0 +1,3 @@
+[submodule "evmbench"]
+	path = evmbench
+	url = https://github.com/paradigmxyz/evmbench.git
