@@ -64,6 +64,7 @@ _STATS: Dict[str, Any] = {
 
 # Lazy-loaded pipeline — instantiated on first request to avoid blocking startup
 _pipeline = None
+_classifier = None
 
 
 def _get_pipeline():
@@ -73,6 +74,15 @@ def _get_pipeline():
         _pipeline = BytecodePipeline()
         log.info("BytecodePipeline initialized")
     return _pipeline
+
+
+def _get_classifier():
+    global _classifier
+    if _classifier is None:
+        from detectors.deployment_watcher.classifier import AdversarialClassifier
+        _classifier = AdversarialClassifier()
+        log.info("AdversarialClassifier initialized")
+    return _classifier
 
 
 # ── Request / response models ─────────────────────────────────────────────────
@@ -118,7 +128,8 @@ async def analyze(req: AnalyzeRequest):
     """
     Analyze a smart contract by address or raw bytecode.
 
-    Provide exactly one of `address` or `bytecode`.
+    Provide exactly one of `address` or `bytecode`. The response includes
+    `adversarial_classification` and `adversarial_score` (Stage 9).
     """
     if not req.address and not req.bytecode:
         raise HTTPException(status_code=400, detail="Provide either 'address' or 'bytecode'.")
@@ -143,14 +154,15 @@ async def analyze(req: AnalyzeRequest):
                 validate=req.validate,
                 audit=req.audit,
             )
+        classification = _get_classifier().classify(result)
+        result["adversarial_classification"] = classification["classification"]
+        result["adversarial_score"] = classification["adversarial_score"]
     except Exception as exc:
         log.error("Pipeline error: %s", exc, exc_info=True)
         raise HTTPException(status_code=500, detail=str(exc))
 
-    elapsed = round(time.time() - t0, 3)
-    result["elapsed_seconds"] = elapsed
+    result["elapsed_seconds"] = round(time.time() - t0, 3)
 
-    # Update stats
     _STATS["total_analyzed"] += 1
     level = result.get("risk_level", "UNKNOWN").lower()
     if level in _STATS:
