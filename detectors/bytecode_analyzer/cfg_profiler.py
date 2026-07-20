@@ -47,6 +47,8 @@ from __future__ import annotations
 from pyevmasm import disassemble_all, Instruction
 from typing import Any, Dict, List, Optional, Tuple
 
+from detectors.bytecode_analyzer.hexutil import strip_0x
+
 
 # Opcodes that can push a constant (potential jump destination) onto the stack.
 # PUSH1–PUSH32 = 0x60–0x7f
@@ -111,7 +113,7 @@ class CFGProfiler:
                 "assessment":         str,      # "clean" | "likely_obfuscated" | "obfuscated"
             }
         """
-        hex_str = bytecode_hex.lstrip("0x").strip() if bytecode_hex.startswith("0x") else bytecode_hex.strip()
+        hex_str = strip_0x(bytecode_hex.strip())
         if not hex_str:
             return self._empty_result("empty bytecode")
 
@@ -382,7 +384,7 @@ class AMPatternDetector:
                 "error":         str | None,
             }
         """
-        hex_str = bytecode_hex.lstrip("0x").strip() if bytecode_hex.startswith("0x") else bytecode_hex.strip()
+        hex_str = strip_0x(bytecode_hex.strip())
         if not hex_str:
             return self._empty("empty bytecode")
 

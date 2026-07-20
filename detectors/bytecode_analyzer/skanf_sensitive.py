@@ -30,6 +30,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from detectors.bytecode_analyzer.hexutil import strip_0x
+
 # ── ERC-20 function selectors (4-byte ABI encoding) ────────────────────────
 
 ERC20_TRANSFER      = "a9059cbb"  # transfer(address,uint256)
@@ -199,7 +201,7 @@ def is_sensitive_call(
             return True
 
     if function_selector:
-        norm_sel = function_selector.lower().lstrip("0x")
+        norm_sel = strip_0x(function_selector.lower())
         if norm_sel in {ERC20_TRANSFER, ERC20_APPROVE, ERC20_TRANSFER_FROM}:
             return True
 
@@ -230,9 +232,9 @@ def erc20_calldata(selector_hex: str, attacker_addr: str) -> str:
 
     addr_int = int(attacker_addr, 16)
     addr_bytes = addr_int.to_bytes(_WORD, "big")
-    sel = bytes.fromhex(selector_hex.lstrip("0x"))
+    sel = bytes.fromhex(strip_0x(selector_hex))
 
-    if selector_hex.lstrip("0x").lower() == ERC20_TRANSFER_FROM:
+    if strip_0x(selector_hex).lower() == ERC20_TRANSFER_FROM:
         # transferFrom(from=zero, to=attacker, amount=max)
         # SKANF uses zero for the 'from' address (victim slot) since the
         # contract itself is the token holder being drained.

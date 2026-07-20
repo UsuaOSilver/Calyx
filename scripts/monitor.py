@@ -49,6 +49,7 @@ except ImportError:
 from detectors.mempool_monitor.listener import MempoolListener
 from detectors.mempool_monitor.contract_cache import ContractAnalysisCache
 from detectors.calldata_verifier.verifier import CalldataVerifier
+from detectors.bytecode_analyzer.hexutil import strip_0x
 from detectors.bytecode_analyzer.skanf_sensitive import (
     ERC20_TRANSFER,
     ERC20_APPROVE,
@@ -94,7 +95,7 @@ def _print_tx_header(tx: Dict[str, Any]) -> None:
     to_addr = tx.get("to") or "(contract creation)"
     val_eth = int(tx.get("value") or "0x0", 16) / 1e18
     sel     = (tx.get("input") or "")[:10]
-    fn_name = _ERC20_NAMES.get(sel.lstrip("0x"), sel or "?")
+    fn_name = _ERC20_NAMES.get(strip_0x(sel), sel or "?")
     print(
         f"\n{dim(ts)}  {bold('TX')} {_short(tx.get('hash', '?'), 16)}\n"
         f"         to={cyan(_short(to_addr))}  "
