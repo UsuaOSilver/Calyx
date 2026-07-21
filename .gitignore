@@ -95,8 +95,12 @@ data/processed/*.pkl
 data/datasets/*.h5
 data/datasets/*.hdf5
 
-# Model checkpoints
+# Model checkpoints — experiment checkpoints stay out, but the two production
+# checkpoints ship (136 KB each). Without them a fresh clone cannot run inference
+# and every metric in the README is unverifiable.
 models/checkpoints/*.pt
+!models/checkpoints/bytecode_model.pt
+!models/checkpoints/bytecode_model_grouped.pt
 models/checkpoints/*.pth
 models/checkpoints/*.ckpt
 models/checkpoints/*.h5
@@ -292,6 +296,7 @@ temp/
 data/datasets/bytecode/
 data/datasets/bytecode_merged/
 data/datasets/real_bytecode/
+data/datasets/ood/*.jsonl
 data/collectors/bytecode_cache.jsonl
 data/collectors/.scraper_progress.json
 data/rag_index/
