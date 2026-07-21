@@ -35,6 +35,7 @@ History of dataset imbalance:
 
 import json
 import logging
+import os
 import time
 from pathlib import Path
 
@@ -141,8 +142,8 @@ def evaluate(model, loader, criterion, device) -> dict:
     return metrics
 
 
-def get_dataloader(split: str, batch_size: int, shuffle: bool) -> DataLoader:
-    dataset = TransactionGraphDataset(split=split, processed_dir=BYTECODE_DIR)
+def get_dataloader(split: str, batch_size: int, shuffle: bool, data_dir=None) -> DataLoader:
+    dataset = TransactionGraphDataset(split=split, processed_dir=Path(data_dir or BYTECODE_DIR))
     return DataLoader(
         dataset,
         batch_size=batch_size,
@@ -154,14 +155,18 @@ def get_dataloader(split: str, batch_size: int, shuffle: bool) -> DataLoader:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
-def train() -> float:
+def train(data_dir=None, checkpoint_path=None, history_path=None) -> float:
+    data_dir        = data_dir or BYTECODE_DIR
+    checkpoint_path = checkpoint_path or CHECKPOINT_PATH
+    history_path    = history_path or (CHECKPOINT_DIR / "bytecode_history.json")
+
     device = CONFIG["device"]
     log.info(f"Bytecode GNN training on: {device}")
     log.info(f"Config: {CONFIG}")
-    log.info(f"Dataset: {BYTECODE_DIR}")
+    log.info(f"Dataset: {data_dir}")
 
-    train_loader = get_dataloader("train", CONFIG["batch_size"], shuffle=True)
-    val_loader   = get_dataloader("val",   CONFIG["batch_size"], shuffle=False)
+    train_loader = get_dataloader("train", CONFIG["batch_size"], shuffle=True, data_dir=data_dir)
+    val_loader   = get_dataloader("val",   CONFIG["batch_size"], shuffle=False, data_dir=data_dir)
     log.info(f"Train batches: {len(train_loader)} | Val batches: {len(val_loader)}")
 
     model = CalyxGNN(
@@ -174,7 +179,7 @@ def train() -> float:
     log.info(f"Model parameters: {total_params:,}")
 
     # Class balance
-    train_dataset = get_dataloader("train", CONFIG["batch_size"], shuffle=False).dataset
+    train_dataset = get_dataloader("train", CONFIG["batch_size"], shuffle=False, data_dir=data_dir).dataset
     n_benign  = sum(1 for g in train_dataset.graphs if g["label"] == 0)
     n_exploit = sum(1 for g in train_dataset.graphs if g["label"] == 1)
     # pos_weight > 1 boosts recall for the minority exploit class.
@@ -218,24 +223,32 @@ def train() -> float:
                 "optimizer_state_dict": optimizer.state_dict(),
                 "val_f1":             best_val_f1,
                 "config":             CONFIG,
-                "trained_on":         "bytecode_merged",
-            }, CHECKPOINT_PATH)
+                "trained_on":         os.path.basename(str(data_dir).rstrip("/")),
+            }, checkpoint_path)
         else:
             patience_left -= 1
             if patience_left == 0:
                 log.info(f"Early stopping at epoch {epoch} (best was epoch {best_epoch})")
                 break
 
-    (CHECKPOINT_DIR / "bytecode_history.json").write_text(json.dumps(history, indent=2))
+    Path(history_path).write_text(json.dumps(history, indent=2))
 
     log.info("=" * 60)
     log.info(f"Training complete. Best val F1: {best_val_f1:.3f} at epoch {best_epoch}")
-    log.info(f"Checkpoint: {CHECKPOINT_PATH}")
+    log.info(f"Checkpoint: {checkpoint_path}")
     return best_val_f1
 
 
 if __name__ == "__main__":
-    f1 = train()
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Train the bytecode GNN.")
+    ap.add_argument("--data-dir", default=None, help=f"dataset dir (default: {BYTECODE_DIR})")
+    ap.add_argument("--checkpoint", default=None, help=f"output checkpoint (default: {CHECKPOINT_PATH})")
+    ap.add_argument("--history", default=None, help="output history json")
+    a = ap.parse_args()
+
+    f1 = train(data_dir=a.data_dir, checkpoint_path=a.checkpoint, history_path=a.history)
     print(f"\nBytecode GNN training complete. Best Val F1: {f1:.3f}")
     if f1 >= 0.85:
         print("Target F1 >= 0.85 achieved.")
