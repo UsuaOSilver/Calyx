@@ -2,36 +2,51 @@
 """
 scripts/eval_ood.py
 
-Score a checkpoint against the out-of-distribution incident set built by
-build_ood_dataset.py — DeFiHackLabs PoCs published after the training scrape.
+Score a checkpoint against the out-of-distribution set — DeFiHackLabs PoCs
+published after the training scrape.
 
-Primary metric: per-incident detection rate
--------------------------------------------
-For each incident, did the model flag *any* contract involved in it?
+What is measured
+----------------
+Recall over **attacker contracts** and false-positive rate over **infrastructure
+contracts**, using roles assigned by extract_attacker_contracts.py from how each
+PoC names the address.
 
-Per-address recall is NOT the primary metric and is reported only as a secondary
-figure. The DeFiHackLabs scraper labels every address a PoC references as
-`exploit`, including the victim protocol's own vaults, tokens and routers — one
-incident contributed 31 addresses. Scoring per address therefore counts *correct*
-benign classifications of victim contracts as misses, producing a number that is
-low for the wrong reason.
+Two earlier metrics were tried and discarded; both are recorded here so they are
+not reinvented:
 
-Precision is deliberately not computed here. Every row is positive, so any
-precision figure would be vacuous. Take precision from the in-distribution
-grouped test split and report the two numbers separately — never fused into an
-OOD F1. See docs/PROGRESS.md 2026-07-20, Decision 1.
+1. Per-address recall over the raw scraper labels. Invalid: the scraper labels
+   every address a PoC touches as `exploit`, including the victim protocol and
+   ordinary infrastructure, so correct benign calls counted as misses.
+
+2. Per-incident detection ("did any contract in this incident get flagged?").
+   Scored 87.0%, which looked strong. A permutation test put it at p=0.887
+   against a random flagger with the same marginal rate — 90.3% expected by
+   chance, because a PoC referencing six addresses gets one flagged ~99% of the
+   time regardless of skill. The metric tracked PoC verbosity.
+
+Infrastructure contracts (WETH, DAI, routers, pools) are the negative class.
+They come from the same PoC files as the positives, so they are distribution-
+matched — unlike a separately scraped benign set — and their labels are
+trustworthy, unlike contracts sampled from recent deployments, which would be
+contaminated with the adversarial deployments Stage 9 exists to catch.
+
+Victim contracts are reported but excluded from scoring: a victim is not
+adversarial, yet it does contain the exploited vulnerability, so neither label
+is defensible.
 
 Usage:
     PYTHONPATH=. python scripts/eval_ood.py \
         --checkpoint models/checkpoints/bytecode_model_grouped.pt \
-        --data data/datasets/ood/ood.jsonl
+        --roles data/collectors/ood_roles.csv
 """
 
 from __future__ import annotations
 
 import argparse
 import collections
+import csv
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -43,13 +58,15 @@ sys.path.insert(0, str(ROOT))
 from models.gnn.model import CalyxGNN  # noqa: E402
 
 
-def load_graphs(path: Path):
-    graphs = []
-    with open(path) as fh:
-        for line in fh:
-            if line.strip():
-                graphs.append(json.loads(line))
-    return graphs
+def wilson(k: int, n: int, z: float = 1.96):
+    """Wilson score interval — honest for the small n this evaluation has."""
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    d = 1 + z * z / n
+    c = p + z * z / (2 * n)
+    m = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return ((c - m) / d, (c + m) / d)
 
 
 def score(model, g) -> float:
@@ -58,10 +75,8 @@ def score(model, g) -> float:
         return 0.0
     x = torch.tensor([n["features"] for n in nodes], dtype=torch.float32)
     ei = g.get("edge_index") or []
-    if ei and len(ei) > 0:
-        edge_index = torch.tensor(ei, dtype=torch.long).t().contiguous()
-    else:
-        edge_index = torch.zeros((2, 0), dtype=torch.long)
+    edge_index = (torch.tensor(ei, dtype=torch.long).t().contiguous()
+                  if ei else torch.zeros((2, 0), dtype=torch.long))
     batch = torch.zeros(x.size(0), dtype=torch.long)
     with torch.no_grad():
         return torch.sigmoid(model(x, edge_index, batch)).item()
@@ -71,8 +86,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--data", default=str(ROOT / "data" / "datasets" / "ood" / "ood.jsonl"))
+    ap.add_argument("--roles", default=str(ROOT / "data" / "collectors" / "ood_roles.csv"))
     ap.add_argument("--threshold", type=float, default=0.5)
-    ap.add_argument("--out", default=None, help="write per-incident JSON results here")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     ck = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
@@ -83,67 +99,79 @@ def main() -> int:
     model.load_state_dict(sd)
     model.eval()
 
-    graphs = load_graphs(Path(args.data))
-    print(f"checkpoint : {args.checkpoint}")
-    print(f"  trained_on={ck.get('trained_on')} stored_val_f1={ck.get('val_f1')}")
-    print(f"data       : {args.data} — {len(graphs)} contracts")
+    role_of = {r["address"].lower(): r["role"] for r in csv.DictReader(open(args.roles))}
 
-    by_incident = collections.defaultdict(list)
+    graphs = []
+    with open(args.data) as fh:
+        for line in fh:
+            if line.strip():
+                graphs.append(json.loads(line))
+
+    print(f"checkpoint : {args.checkpoint}  (trained_on={ck.get('trained_on')})")
+    print(f"data       : {len(graphs)} contracts, threshold={args.threshold}\n")
+
+    by_role = collections.defaultdict(list)
     for g in graphs:
         meta = g.get("metadata") or {}
-        p = score(model, g)
-        by_incident[meta.get("incident", "<unknown>")].append({
-            "address": meta.get("address"),
-            "month": meta.get("month"),
-            "prob": p,
+        addr = (meta.get("address") or "").lower()
+        role = role_of.get(addr, "unknown")
+        by_role[role].append({
+            "address": addr,
+            "incident": meta.get("incident"),
+            "prob": score(model, g),
         })
 
-    detected, missed = [], []
-    for inc, rows in sorted(by_incident.items()):
-        top = max(r["prob"] for r in rows)
-        hit = top >= args.threshold
-        (detected if hit else missed).append((inc, top, len(rows)))
+    th = args.threshold
+    att = by_role.get("attacker", []) + by_role.get("attacker_eoa", [])
+    infra = by_role.get("infrastructure", [])
+    vict = by_role.get("victim", [])
+    unk = by_role.get("unknown", [])
 
-    n_inc = len(by_incident)
-    n_det = len(detected)
-    n_addr = len(graphs)
-    n_addr_flagged = sum(1 for rows in by_incident.values() for r in rows if r["prob"] >= args.threshold)
+    tp = sum(1 for r in att if r["prob"] >= th)
+    fp = sum(1 for r in infra if r["prob"] >= th)
 
-    print(f"\nthreshold  : {args.threshold}")
-    print("=" * 62)
-    print(f"PER-INCIDENT DETECTION RATE : {n_det}/{n_inc} = {100*n_det/max(n_inc,1):.1f}%")
-    print("=" * 62)
-    print(f"(secondary) per-address flag rate : {n_addr_flagged}/{n_addr} = "
-          f"{100*n_addr_flagged/max(n_addr,1):.1f}%")
-    print("  Not recall — victim contracts share the 'exploit' label, so a low")
-    print("  number here partly reflects correct benign classification.")
+    print("=" * 66)
+    if att:
+        lo, hi = wilson(tp, len(att))
+        print(f"RECALL  on attacker contracts : {tp}/{len(att)} = {100*tp/len(att):.1f}%"
+              f"   95% CI [{100*lo:.0f}%, {100*hi:.0f}%]")
+    if infra:
+        lo, hi = wilson(fp, len(infra))
+        print(f"FP RATE on infrastructure     : {fp}/{len(infra)} = {100*fp/len(infra):.1f}%"
+              f"   95% CI [{100*lo:.0f}%, {100*hi:.0f}%]")
+    print("=" * 66)
 
-    by_month = collections.defaultdict(lambda: [0, 0])
-    for inc, rows in by_incident.items():
-        mth = rows[0]["month"] or "?"
-        by_month[mth][1] += 1
-        if max(r["prob"] for r in rows) >= args.threshold:
-            by_month[mth][0] += 1
-    print("\nper-incident detection by month:")
-    for mth in sorted(by_month):
-        d, t = by_month[mth]
-        print(f"  {mth}: {d}/{t}")
+    n_inc = len({r["incident"] for r in att})
+    print(f"\nattacker contracts come from {n_inc} incidents")
+    print("Small n — quote the interval, not the point estimate.\n")
 
-    if missed:
-        print(f"\nmissed incidents ({len(missed)}), highest score per incident:")
-        for inc, top, n in sorted(missed, key=lambda x: -x[1])[:15]:
-            print(f"  {top:.3f}  {inc[:44]} ({n} contracts)")
+    if vict:
+        vf = sum(1 for r in vict if r["prob"] >= th)
+        print(f"victim contracts flagged (ambiguous, not scored): {vf}/{len(vict)}")
+    if unk:
+        uf = sum(1 for r in unk if r["prob"] >= th)
+        print(f"unlabelled addresses flagged (excluded)         : {uf}/{len(unk)}")
+
+    print("\nper-role mean score:")
+    for role in ("attacker", "attacker_eoa", "victim", "infrastructure", "unknown"):
+        rs = by_role.get(role, [])
+        if rs:
+            print(f"  {role:16s} n={len(rs):4d}  mean={sum(r['prob'] for r in rs)/len(rs):.3f}")
+
+    if att:
+        print("\nattacker contracts, lowest-scoring first:")
+        for r in sorted(att, key=lambda x: x["prob"])[:12]:
+            mark = "HIT " if r["prob"] >= th else "MISS"
+            print(f"  {mark} {r['prob']:.3f}  {r['incident'][:34]:34s} {r['address'][:14]}")
 
     if args.out:
         Path(args.out).write_text(json.dumps({
             "checkpoint": args.checkpoint,
-            "threshold": args.threshold,
-            "incidents_total": n_inc,
-            "incidents_detected": n_det,
-            "detection_rate": n_det / max(n_inc, 1),
-            "addresses_total": n_addr,
-            "addresses_flagged": n_addr_flagged,
-            "by_incident": {i: sorted(r, key=lambda x: -x["prob"]) for i, r in by_incident.items()},
+            "threshold": th,
+            "recall_attacker": {"hit": tp, "n": len(att)},
+            "fp_infrastructure": {"hit": fp, "n": len(infra)},
+            "incidents_with_attacker_contract": n_inc,
+            "by_role": {k: v for k, v in by_role.items()},
         }, indent=2))
         print(f"\nwrote {args.out}")
     return 0

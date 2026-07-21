@@ -149,11 +149,69 @@ The metric is slightly *worse* than chance. It measures PoC verbosity.
 `exploit` — victim vaults, tokens and routers included; one incident contributed 31 addresses.
 Changing the metric hid that rather than fixing it.
 
-**Path forward:** PoCs identify attacker contracts structurally, via `vm.label(addr, "...")`
-annotations and constants named `ATTACKER` / `SWEEPER` / `EXPLOITER`. Extracting those yields
-roughly one attacker contract per incident — real ground truth, on which ordinary recall is
-meaningful. Until then the honest statement is: OOD set collected, evaluation blocked on
-labels.
+### Fixing the labels
+
+`scripts/extract_attacker_contracts.py` assigns a role to every OOD address from how its PoC
+names it — `vm.label(addr, "...")` annotations plus constants named `ATTACKER` / `SWEEPER` /
+`EXPLOITER` / `VICTIM`. Coverage is good: 43/46 PoCs use `vm.label()`, 42/46 have an
+attacker-named constant.
+
+| Role | n | Use |
+|---|---|---|
+| attacker | 21 | Positive class |
+| infrastructure (WETH/DAI/routers/pools) | 48 | Negative class |
+| victim | 7 | Ambiguous — reported, not scored |
+| unknown | 213 | No naming evidence — excluded |
+
+Infrastructure is the right negative class here: it comes from the same PoC files as the
+positives, so it is distribution-matched, and its labels are trustworthy — unlike contracts
+sampled from recent deployments, which would be contaminated with the adversarial deployments
+Stage 9 exists to catch.
+
+Confirmed genuinely unseen: **0/19 attacker and 0/7 victim addresses appear in the training
+split** (6/48 infrastructure do, all major tokens).
+
+### Result
+
+| Metric | Value | 95% CI |
+|---|---|---|
+| Recall on attacker contracts | **18/21 = 85.7%** | [65%, 95%] |
+| False-positive rate on infrastructure | **34/48 = 70.8%** | [57%, 82%] |
+| AUC (attacker vs infrastructure) | **0.719** | — |
+
+**The model transfers weakly.** AUC 0.719 is real signal — attacker contracts do score higher
+on average (0.825) than infrastructure (0.662) — but the separation is poor, and the default
+0.5 threshold is badly miscalibrated for out-of-distribution input: it flags 71% of
+unambiguously legitimate contracts.
+
+Threshold sweep on this set:
+
+| Threshold | Recall | FP rate |
+|---|---|---|
+| 0.50 (default) | 85.7% | 70.8% |
+| 0.70 | 85.7% | 56.2% |
+| **0.85** (best Youden J) | 61.9% | 29.2% |
+| 0.95 | 52.4% | 20.8% |
+
+There is no operating point on this data that is both sensitive and specific.
+
+**Product implication:** the MetaMask Snap calls `/analyze` and renders a risk badge at the
+0.5 threshold. At a 71% false-positive rate on legitimate infrastructure, users would see a
+warning on most transactions, which trains them to ignore it. Threshold calibration is a
+prerequisite for shipping the Snap, not a refinement.
+
+### Ceiling on this evaluation
+
+Only **17 of 46 incidents** have an on-chain attacker contract in the collected set. The rest
+cannot be scored by a bytecode classifier at all, for two structural reasons:
+
+- The PoC deploys the attack contract inline (`new SingularityDynaVaultAttack()`) — the
+  researcher reconstructed it, so it never existed at a fetchable on-chain address.
+- The attack ran directly from an EOA (Sodium: UserOps through EntryPoint v0.6, no attacker
+  contract deployed).
+
+This bounds any bytecode-only OOD benchmark built from DeFiHackLabs, and it is a property of
+how DeFi attacks are actually carried out — not a collection defect.
 
 ### Secondary checkpoint: `models/checkpoints/best_model.pt`
 
