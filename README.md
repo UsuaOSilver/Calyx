@@ -23,7 +23,7 @@ Calyx is a dual-layer blockchain security system combining Graph Neural Networks
 
 **Layer 1: Smart Contract Code Analysis**
 - Source-code GNN: 3-layer GCN trained on 4,028 audit findings from 17 sources (F1=0.859, Recall=1.000)
-- Bytecode GNN: CFG-based GNN for closed-source contracts, trained on 13,901 real+synthetic graphs (F1=0.878, Recall=0.840)
+- Bytecode GNN: CFG-based GNN for closed-source contracts, trained on 13,901 real+synthetic graphs (**F1=0.710, Recall=0.639** under a leakage-controlled incident-grouped split; the older F1=0.878 came from a random split with 87.9% incident overlap — see [RESULTS.md](docs/RESULTS.md))
 - AM Pattern Detector: heuristic opcode-sequence scanner for AM3–AM8 asset-management vulnerabilities (no API); AM1/AM2 detected by TaintAnalyzer
 - Slither static analysis (90+ detectors) as a validation stage
 - AdversarialClassifier: 6-signal pre-attack deployment triage (Stage 9, LookAhead-style)
@@ -40,7 +40,7 @@ Calyx is a dual-layer blockchain security system combining Graph Neural Networks
 |-----------|-------------|--------|
 | **Calldata Verifier** | UI manipulation detection (ABI decoding + comparison) | Production-ready |
 | **GNN Analyzer (source)** | 3-layer GCN trained on 4,028 audit graphs, F1=0.859, Recall=1.000 | Trained + deployed |
-| **GNN Analyzer (bytecode)** | 3-layer GCN trained on 13,901 real+synthetic graphs, F1=0.878, Recall=0.840 | Trained + deployed |
+| **GNN Analyzer (bytecode)** | 3-layer GCN trained on 13,901 real+synthetic graphs, F1=0.710, Recall=0.639 (leakage-controlled) | Trained + deployed |
 | **AM Pattern Detector** | Heuristic opcode scanner for AM3–AM8 vulns (SoK DeFi Attacks), no API | Production-ready |
 | **Taint Analyzer** | Data-flow taint analysis: AM1/AM2 (SKANF Gap 2) + AM6 oracle taint + AM8 delegatecall | Production-ready |
 | **Similarity Scanner** | Opcode n-gram Jaccard similarity vs. exploit corpus (SoK arXiv:2208.13035) | Production-ready |
@@ -77,7 +77,7 @@ Incoming Transaction / Contract Address
          │                          │                              │
          │                          │               ┌─────────────▼──────────────┐
          │                          │               │  Bytecode GNN              │
-         │                          │               │  F1=0.878, R=0.840         │
+         │                          │               │  F1=0.710, R=0.639         │
          │                          │               │  (13,901 real+synth)       │
          │                          │               └─────────────┬──────────────┘
          │                          │                              │
@@ -311,8 +311,8 @@ calyx/
 │       ├── bytecode_train.py       # Bytecode GNN training (pos_weight auto-computed)
 │       ├── bytecode_graph_builder.py  # Bytecode → CFG graphs (16-dim features)
 │       └── checkpoints/
-│           ├── bytecode_model.pt   # Production: F1=0.878 on 13,901 graphs
-│           └── best_model.pt       # Reference only: F1=0.994 single-source val, not leakage-controlled
+│           ├── bytecode_model_grouped.pt  # Production: F1=0.710 (leakage-controlled split)
+│           └── bytecode_model.pt          # Prior: F1=0.878 on a random split (leaky, kept for comparison)
 │
 ├── api/
 │   └── server.py                   # FastAPI server; returns adversarial_classification for Snap

@@ -23,12 +23,18 @@ python3 -m pytest tests/ -v
 
 ## GNN — Bytecode Exploit Classifier
 
-### Active checkpoint: `models/checkpoints/bytecode_model.pt`
+### Superseded checkpoint: `models/checkpoints/bytecode_model.pt`
+
+*(Kept for comparison. The active production checkpoint is `bytecode_model_grouped.pt` —
+see "Train/test leakage" below.)*
 
 Trained on `data/datasets/bytecode_merged/` — 13,901 graphs (7,947 benign + 5,954 real
 exploit + 4,000 synthetic). Real exploit contracts sourced from DeFiHackLabs PoC files,
 Dune Analytics drain-pattern queries (ETH + BSC), Solodit audit findings, and GoPlus
 honeypot labels. Benign contracts from ETH, BSC, Arbitrum, Optimism, Polygon, and Base.
+
+> ⚠️ The table below comes from a **random per-graph split with confirmed train/test
+> leakage**. The leakage-controlled numbers are in the next section and are the ones to quote.
 
 | Metric | Result | Target | Pass |
 |---|---|---|---|
@@ -45,13 +51,109 @@ pattern" — critical for large contracts. Improved F1 by +1.3 points, precision
 with 1000+ CFG nodes) labeled exploit in training data. Label noise from DeFiHackLabs
 PoC scraper including victim addresses alongside attacker contracts.
 
-> ⚠️ **Evaluation caveat:** F1=0.878 is an **in-distribution validation metric** — the test
-> set is a held-out split of the same sources used for training (DeFiHackLabs, Dune, Solodit).
-> This risks train/test leakage where different addresses from the same incident appear in
-> both splits. No out-of-distribution benchmark against fresh post-cutoff exploits has been
-> run yet. The SKANF paper uses fork-EVM exploitation as ground truth — we have one confirmed
-> OOD result (MEV bot `0x000000000...` scored CRITICAL, verified). A rigorous evaluation
-> against labeled 2026 incidents not present in training data is pending.
+---
+
+## Train/test leakage — found, measured, corrected (2026-07-20)
+
+An earlier revision of this document warned that the split "risks train/test leakage where
+different addresses from the same incident appear in both splits." That turned out to be
+exactly right. It was measured and corrected.
+
+### What was wrong
+
+DeFi exploit contracts are heavily templated: one incident contributes many near-identical
+attacker and victim contracts, and the synthetic augmentation set is generated from a handful
+of templates. `real_bytecode_collector.py::split_and_save()` split with
+`random.shuffle(graphs)`, so near-duplicate bytecode landed on both sides of the boundary.
+
+Measured on the 13,901-graph dataset:
+
+| Leak | Extent |
+|---|---|
+| Val exploit records sharing an incident with train | **87.9%** |
+| Test exploit records sharing an incident with train | **85.7%** |
+| Exploit incidents spanning more than one split | 179 |
+| Addresses appearing verbatim in more than one split | 76 |
+
+Largest single contributors: 2,000 template-generated synthetic exploits (spread 1390/300/310)
+and one Dune query contributing 418 records (spread 294/61/63).
+
+### The fix
+
+`scripts/build_group_split.py` deduplicates by address *across networks* (deterministic
+CREATE2 places identical bytecode at one address on several chains), keeps synthetic exploits
+train-only, groups real exploits by incident, and caps any single incident at 5% of an eval
+split. It exits non-zero if any invariant fails.
+
+Resulting split: 0 incident overlap, 0 address overlap, 202 and 219 distinct incidents in
+val/test, no incident above 5%.
+
+`split_and_save()` now defaults to `strategy="grouped"`, so a dataset rebuild no longer
+reintroduces the leak.
+
+### What leakage was worth
+
+Same architecture, same data, retrained under each split:
+
+| Split | Test F1 | Precision | Recall |
+|---|---|---|---|
+| Random (leaky) | 0.855 | 0.924 | 0.795 |
+| **Incident-grouped** | **0.710** | 0.797 | 0.639 |
+
+**Leakage was worth ~14.5 F1 points**, almost all of it recall (0.795 → 0.639): roughly a
+third of held-out exploits are missed once the model cannot recognise a sibling contract from
+the same incident. Train F1 0.867 against test 0.710 is the generalisation gap the random
+split concealed entirely.
+
+**`0.710` is the defensible number.** Checkpoint: `models/checkpoints/bytecode_model_grouped.pt`.
+
+### Why the cap exists
+
+The first version of the splitter assigned largest-incidents-first, which put that
+418-record Dune query into val — making it **71% of val exploits**. It scored F1 ≈ 0.91,
+*above* the leaky baseline, and was meaningless. Zero incident overlap is not sufficient on
+its own; an eval split also has to be diverse. The splitter now prints incident diversity and
+largest-incident share on every run.
+
+---
+
+## Out-of-distribution evaluation — collected, not yet reportable
+
+`scripts/collect_ood_incidents.py` collects DeFiHackLabs PoCs published after the training
+scrape: **289 contracts across 46 incidents, 2026-03 → 2026-07**, none seen by any checkpoint.
+`scripts/build_ood_dataset.py` builds CFG graphs from them (289/289, no failures).
+
+**There is no defensible OOD number yet, and the 87% figure this produced must not be quoted.**
+
+Per-incident detection — "did the model flag any contract in this incident?" — was chosen to
+be robust to not knowing which address was the attacker. It scored 40/46 = 87.0%. It does not
+survive scrutiny:
+
+| Contracts referenced by the PoC | Detected | Rate |
+|---|---|---|
+| 1 | 2/5 | 40.0% |
+| 2–3 | 9/12 | 75.0% |
+| 4–9 | 22/22 | **100%** |
+| 10+ | 7/7 | **100%** |
+
+The model flags 54% of addresses, so for an incident referencing six of them *something* is
+flagged with ~99% probability regardless of skill. Against a null model:
+
+- Model: **40/46 = 87.0%**
+- Random flagger, same 54% marginal rate: **41.6/46 = 90.3%**
+- Permutation test (2,000 draws): mean 41.5/46, **p = 0.887**
+
+The metric is slightly *worse* than chance. It measures PoC verbosity.
+
+**Root cause is label quality.** The scraper labels every address a PoC references as
+`exploit` — victim vaults, tokens and routers included; one incident contributed 31 addresses.
+Changing the metric hid that rather than fixing it.
+
+**Path forward:** PoCs identify attacker contracts structurally, via `vm.label(addr, "...")`
+annotations and constants named `ATTACKER` / `SWEEPER` / `EXPLOITER`. Extracting those yields
+roughly one attacker contract per incident — real ground truth, on which ordinary recall is
+meaningful. Until then the honest statement is: OOD set collected, evaluation blocked on
+labels.
 
 ### Secondary checkpoint: `models/checkpoints/best_model.pt`
 

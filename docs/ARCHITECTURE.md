@@ -73,7 +73,7 @@ INPUT
           │                                 │  · CFG graphs from       │
           │                                 │    basic blocks          │
           │                                 │  · bytecode_model.pt     │
-          │                                 │    F1=0.878, R=0.840     │
+          │                                 │    F1=0.710, R=0.639     │
           │                                 │    (13,901 real+synth)   │
           │                                 │  → gnn_score [0,1]       │
           │                                 └────────────┬─────────────┘
@@ -158,7 +158,7 @@ INPUT
 | Component | File | Status | Key Metric |
 |---|---|---|---|
 | Calldata Verifier | `detectors/calldata_verifier/verifier.py` | PRODUCTION | 8/8 tests pass |
-| GNN Model | `models/gnn/model.py` | REAL | F1=0.878, Recall=0.840 (in-distribution — see caveat) |
+| GNN Model | `models/gnn/model.py` | REAL | F1=0.710, Recall=0.639 (leakage-controlled split) |
 | GNN Analyzer | `detectors/gnn_analyzer/analyzer.py` | REAL | Wired to bytecode_model.pt |
 | Slither Wrapper | `analysis/static/slither_analyzer.py` | REAL | Hybrid Recall=1.000 |
 | Hybrid Analyzer | `analysis/hybrid_analyzer.py` | REAL | F1=0.817 |
@@ -169,7 +169,7 @@ INPUT
 | Decompiler | `detectors/bytecode_analyzer/decompiler.py` | REAL | 15s timeout, fallback |
 | Bytecode Graph Builder | `models/gnn/bytecode_graph_builder.py` | REAL | CFG graphs from bytecode |
 | Bytecode GNN Analyzer | `detectors/gnn_analyzer/bytecode_analyzer.py` | REAL | bytecode_model.pt |
-| Bytecode GNN (trained) | `models/checkpoints/bytecode_model.pt` | REAL | F1=0.878, Recall=0.840, Precision=0.920 on 13,901 real+synthetic graphs (6-chain, mean+max pooling) |
+| Bytecode GNN (trained) | `models/checkpoints/bytecode_model_grouped.pt` | REAL | F1=0.710, Recall=0.639, Precision=0.797 on 13,901 graphs, incident-grouped split (6-chain, mean+max pooling) |
 | CFG Deobfuscator | `detectors/bytecode_analyzer/cfg_deobfuscator.py` | REAL | Gap 1: constant-fold + over-approx |
 | Taint Analyzer | `detectors/bytecode_analyzer/taint_analyzer.py` | REAL | Gap 2: AM1/AM2 + AM6 oracle taint (RETURNDATACOPY→SSTORE) + AM8 storage-derived DELEGATECALL |
 | SKANF Sensitive Constants | `detectors/bytecode_analyzer/skanf_sensitive.py` | REAL | 50 ETH+BSC DeFi addrs, 3 ERC-20 selectors |
@@ -231,13 +231,21 @@ Benchmark flag: `python scripts/benchmark_evmbench_detect.py --bytecode` — run
 - Dataset: 4,028 samples from 17 sources (2,416 train / 805 val / 807 test)
 - 75% exploit-labeled → model maximizes recall, acceptable for security use case
 
-**Active checkpoint: `bytecode_model.pt`** — production model used in `BytecodePipeline`
+**Active checkpoint: `bytecode_model_grouped.pt`** — production model used in `BytecodePipeline`
+
+Trained under a leakage-controlled incident-grouped split (`scripts/build_group_split.py`).
 
 | Metric | Value | Target | |
 |---|---|---|---|
-| F1 | **0.878** | ≥ 0.85 | ✅ |
-| Recall | **0.840** | ≥ 0.90 | ❌ |
-| Precision | **0.920** | — | — |
+| F1 | **0.710** | ≥ 0.85 | ❌ |
+| Recall | **0.639** | ≥ 0.90 | ❌ |
+| Precision | **0.797** | — | — |
+
+> **Prior checkpoint `bytecode_model.pt` scored F1=0.878 / Recall=0.840 / Precision=0.920 on
+> a random split — inflated.** 87.9% of its val exploit records shared an incident with train.
+> Closing that leak cost ~14.5 F1 points, almost all recall. Full measurement in
+> [RESULTS.md](RESULTS.md). The capstone targets above were set against the leaky numbers and
+> have not been re-baselined.
 
 > Retrained 2026-04-01 on `data/datasets/bytecode_merged/` — 13,901 graphs:
 > - 4,000 synthetic (EVMBuilder, 9 vuln categories)
@@ -245,14 +253,15 @@ Benchmark flag: `python scripts/benchmark_evmbench_detect.py --bytecode` — run
 > - 5,954 real exploit (DeFiHackLabs PoCs + Dune drain + Solodit + BSC drain via public RPC)
 > pos_weight = 1.335 (n_benign / n_exploit); architecture: mean+max pooling readout (upgraded from mean-only)
 
-**Secondary checkpoint: `best_model.pt`** — trained on DeFiHackLabs-only real data (5,598 graphs)
+**Secondary checkpoint: `best_model.pt`** — **not shipped in this repo; figures unverified.**
 
-| Metric | Value |
-|---|---|
-| Val F1 | 0.994 |
-| Val Recall | 1.000 |
-
-> Higher metrics because train and eval share the same real-data distribution.
+> This file is described inconsistently across the docs: as the source-code GNN
+> (4,028 samples, F1=0.859) in one place and as a DeFiHackLabs-only bytecode checkpoint
+> (5,598 graphs, Val F1 0.994) in another. The checkpoint that exists in the development
+> working copy stores `val_f1 = 0.9976`, matching neither. It is also trained on a random
+> split, so it carries the same leakage as the figures above.
+>
+> Do not quote 0.994. Use `bytecode_model_grouped.pt` (F1=0.710).
 > Not used in production — `bytecode_model.pt` is the active checkpoint.
 
 ---
