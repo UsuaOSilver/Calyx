@@ -1,0 +1,14 @@
+{
+  "graphs": 289,
+  "incidents": 46,
+  "input_rows": 289,
+  "skipped_no_bytecode": 0,
+  "skipped_graph_build_failed": 0,
+  "by_month": {
+    "2026-03": 29,
+    "2026-04": 46,
+    "2026-05": 105,
+    "2026-06": 57,
+    "2026-07": 52
+  }
+}
