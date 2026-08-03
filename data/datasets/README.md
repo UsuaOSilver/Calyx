@@ -31,8 +31,14 @@ without downloading anything.
 `data/collectors/real_bytecode_collector.py::split_and_save()` splits with
 `random.shuffle(graphs)`. DeFi exploit contracts are heavily templated, so a random split
 puts near-identical bytecode from one incident on both sides of the boundary. Measured on the
-13,901-graph set: **87.9% of val exploit records shared an incident with train**, 179
-incidents spanned splits, and 76 addresses appeared verbatim in more than one split.
+13,901-graph set: **81.5% of val exploit records shared an incident with train** (78.3% for
+test), 437 incidents spanned splits, and 75 addresses appeared verbatim in more than one
+split.
+
+> Recomputed 2026-08-02. The originally published figures — 87.9% / 85.7% / 179 / 76 — did
+> not reproduce, though three other statistics from the same run did, exactly. Contamination
+> was overstated; spanning incidents were understated 2.4×. See
+> [RESULTS.md](../../docs/RESULTS.md). Reproduce with `make audit`.
 
 **Any rebuild reintroduces this.** After regenerating, always re-split:
 

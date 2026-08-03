@@ -45,7 +45,7 @@ INPUT
 │  CalyxGNN 3-layer    │                                 │
 │  GCN, 8,737 params   │                    ┌────────────▼─────────────┐
 │  best_model.pt       │                    │  Decompiler              │
-│  F1=0.859 R=1.000    │                    │  decompiler.py           │
+│  WITHDRAWN 2026-08-02│                    │  decompiler.py           │
 │  → gnn_score [0,1]   │                    │  · panoramix pseudocode  │
 └─────────┬────────────┘                    │  · disassembly fallback  │
           │                                 └────────────┬─────────────┘
@@ -72,7 +72,7 @@ INPUT
           │                                 │  BytecodeGNNAnalyzer     │
           │                                 │  · CFG graphs from       │
           │                                 │    basic blocks          │
-          │                                 │  · bytecode_model.pt     │
+          │                                 │  bytecode_model_grouped  │
           │                                 │    F1=0.710, R=0.639     │
           │                                 │    (13,901 real+synth)   │
           │                                 │  → gnn_score [0,1]       │
@@ -160,7 +160,7 @@ INPUT
 | Calldata Verifier | `detectors/calldata_verifier/verifier.py` | PRODUCTION | 8/8 tests pass |
 | GNN Model | `models/gnn/model.py` | REAL | F1=0.710, Recall=0.639 (leakage-controlled split) |
 | GNN Analyzer | `detectors/gnn_analyzer/analyzer.py` | REAL | Wired to bytecode_model.pt |
-| Slither Wrapper | `analysis/static/slither_analyzer.py` | REAL | Hybrid Recall=1.000 |
+| Slither Wrapper | `analysis/static/slither_analyzer.py` | REAL | Hybrid Recall=1.000 ⚠️ unverified — see caveat below |
 | Hybrid Analyzer | `analysis/hybrid_analyzer.py` | REAL | F1=0.817 |
 | Etherscan Client | `integrations/etherscan_client.py` | REAL | V2 API, 5 networks |
 | CFG Profiler | `detectors/bytecode_analyzer/cfg_profiler.py` | REAL | Tested on MEV bot |
@@ -168,7 +168,7 @@ INPUT
 | Txn Analyzer | `detectors/bytecode_analyzer/txn_analyzer.py` | REAL | AM1–AM5 flags |
 | Decompiler | `detectors/bytecode_analyzer/decompiler.py` | REAL | 15s timeout, fallback |
 | Bytecode Graph Builder | `models/gnn/bytecode_graph_builder.py` | REAL | CFG graphs from bytecode |
-| Bytecode GNN Analyzer | `detectors/gnn_analyzer/bytecode_analyzer.py` | REAL | bytecode_model.pt |
+| Bytecode GNN Analyzer | `detectors/gnn_analyzer/bytecode_analyzer.py` | REAL | bytecode_model_grouped.pt (was bytecode_model.pt — the leaky checkpoint — until 2026-08-02) |
 | Bytecode GNN (trained) | `models/checkpoints/bytecode_model_grouped.pt` | REAL | F1=0.710, Recall=0.639, Precision=0.797 on 13,901 graphs, incident-grouped split (6-chain, mean+max pooling) |
 | CFG Deobfuscator | `detectors/bytecode_analyzer/cfg_deobfuscator.py` | REAL | Gap 1: constant-fold + over-approx |
 | Taint Analyzer | `detectors/bytecode_analyzer/taint_analyzer.py` | REAL | Gap 2: AM1/AM2 + AM6 oracle taint (RETURNDATACOPY→SSTORE) + AM8 storage-derived DELEGATECALL |
@@ -227,9 +227,17 @@ Benchmark flag: `python scripts/benchmark_evmbench_detect.py --bytecode` — run
 
 **CalyxGNN** — 3-layer Graph Convolutional Network
 
-- 8,737 parameters; checkpoint: `models/checkpoints/best_model.pt` (122KB)
-- Dataset: 4,028 samples from 17 sources (2,416 train / 805 val / 807 test)
-- 75% exploit-labeled → model maximizes recall, acceptable for security use case
+> **The source-code configuration below is withdrawn (2026-08-02).** Its reported
+> F1=0.859 / Recall=1.000 was the always-predict-exploit baseline: the graphs
+> `data/parsers/graph_builder.py` produces are seeded entirely by `report_id` and
+> carry no information about the finding. "75% exploit-labeled → model maximizes
+> recall" was the wrong reading — the model did not maximise recall, it predicted
+> the positive class unconditionally. Full audit:
+> [RESULTS.md](RESULTS.md#withdrawn-the-source-code-gnn-result). Reproduce:
+> `PYTHONPATH=. python scripts/audit_source_gnn.py`.
+
+- 8,737 parameters; checkpoint: `models/checkpoints/best_model.pt` — **does not exist** in this repo or its history
+- Dataset: 4,028 samples from 17 sources (2,416 train / 805 val / 807 test) — `data/datasets/processed/` likewise absent
 
 **Active checkpoint: `bytecode_model_grouped.pt`** — production model used in `BytecodePipeline`
 
@@ -242,7 +250,8 @@ Trained under a leakage-controlled incident-grouped split (`scripts/build_group_
 | Precision | **0.797** | — | — |
 
 > **Prior checkpoint `bytecode_model.pt` scored F1=0.878 / Recall=0.840 / Precision=0.920 on
-> a random split — inflated.** 87.9% of its val exploit records shared an incident with train.
+> a random split — inflated.** 81.5% of its val exploit records shared an incident with train (recomputed 2026-08-02; the
+> originally published 87.9% did not reproduce — see RESULTS.md).
 > Closing that leak cost ~14.5 F1 points, almost all recall. Full measurement in
 > [RESULTS.md](RESULTS.md). The capstone targets above were set against the leaky numbers and
 > have not been re-baselined.
@@ -308,14 +317,26 @@ Live result (2026-04-13, re-run): MEV bot `0x00000000003b3cc22af3ae1eac0440bcee4
 > This run used the Claude API (no longer available). Retained as a historical baseline.
 > Current analysis path uses AMPatternDetector + BytecodeGNN (LLM-free, `--bytecode` flag).
 
-### GNN vs Slither (2026-02-13)
+### GNN vs Slither (2026-02-13) — unverified, see caveat
 
 | Metric | Value |
 |---|---|
 | Speed advantage | 794× faster than Slither |
 | Throughput | ~100,000 contracts/minute |
-| Hybrid F1 | 0.817 |
-| Hybrid Recall | 1.000 |
+| Hybrid F1 | 0.817 ⚠️ |
+| Hybrid Recall | 1.000 ⚠️ |
+
+> ⚠️ **WITHDRAWN 2026-08-02 — confirmed constant predictor.**
+> `hybrid_analyzer.py` and its raw saved results were located and inspected.
+> The confusion matrix is `TP=69, FP=31, TN=0, FN=0` on 100 samples: zero true
+> negatives and zero false negatives means the model returned "vulnerable" for
+> every input. Precision is then the base rate, 69/100 = 0.69, and F1 =
+> 2(0.69)/(1.69) = 0.8166 — the reported number.
+>
+> The same file records Slither at `TP=0, FN=69` — it detected nothing on this
+> set, so "794× faster than Slither" compares against a tool that was not
+> working on these inputs. Do not quote any row of this table.
+> Full account: [RESULTS.md](RESULTS.md#also-withdrawn-the-week-910-hybrid-result).
 
 ---
 

@@ -1,0 +1,162 @@
+{
+  "source": "/root/Calyx-dev/data/datasets/bytecode_merged",
+  "complete": true,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+  ],
+  "epochs": 30,
+  "test_split_exploit_records": 585,
+  "summary": {
+    "f1": {
+      "n": 6,
+      "mean": 0.7238,
+      "sd": 0.0341,
+      "min": 0.6599,
+      "max": 0.7511,
+      "ci95_low": 0.6965,
+      "ci95_high": 0.7511,
+      "spread": 0.0912
+    },
+    "precision": {
+      "n": 6,
+      "mean": 0.8148,
+      "sd": 0.0348,
+      "min": 0.7832,
+      "max": 0.8782,
+      "ci95_low": 0.787,
+      "ci95_high": 0.8426,
+      "spread": 0.095
+    },
+    "recall": {
+      "n": 6,
+      "mean": 0.6543,
+      "sd": 0.0591,
+      "min": 0.551,
+      "max": 0.7215,
+      "ci95_low": 0.607,
+      "ci95_high": 0.7016,
+      "spread": 0.1705
+    }
+  },
+  "runs": [
+    {
+      "seed": 42,
+      "best_epoch": 12,
+      "val_f1": 0.7502,
+      "test_f1": 0.7434,
+      "test_precision": 0.7915,
+      "test_recall": 0.7009,
+      "n_train": 10237,
+      "n_train_exploit": 4725,
+      "split_stats": {
+        "counts": {
+          "train": 10237,
+          "val": 1766,
+          "test": 1766
+        },
+        "distinct_real_incidents": 1174,
+        "eval_exploits_sharing_incident_with_train": 0
+      }
+    },
+    {
+      "seed": 43,
+      "best_epoch": 7,
+      "val_f1": 0.7118,
+      "test_f1": 0.7137,
+      "test_precision": 0.7945,
+      "test_recall": 0.6479,
+      "n_train": 10232,
+      "n_train_exploit": 4720,
+      "split_stats": {
+        "counts": {
+          "train": 10232,
+          "test": 1766,
+          "val": 1771
+        },
+        "distinct_real_incidents": 1174,
+        "eval_exploits_sharing_incident_with_train": 0
+      }
+    },
+    {
+      "seed": 44,
+      "best_epoch": 8,
+      "val_f1": 0.66,
+      "test_f1": 0.6599,
+      "test_precision": 0.8223,
+      "test_recall": 0.551,
+      "n_train": 10232,
+      "n_train_exploit": 4720,
+      "split_stats": {
+        "counts": {
+          "train": 10232,
+          "val": 1768,
+          "test": 1769
+        },
+        "distinct_real_incidents": 1174,
+        "eval_exploits_sharing_incident_with_train": 0
+      }
+    },
+    {
+      "seed": 45,
+      "best_epoch": 29,
+      "val_f1": 0.7474,
+      "test_f1": 0.7454,
+      "test_precision": 0.8782,
+      "test_recall": 0.6475,
+      "n_train": 10232,
+      "n_train_exploit": 4720,
+      "split_stats": {
+        "counts": {
+          "val": 1766,
+          "train": 10232,
+          "test": 1771
+        },
+        "distinct_real_incidents": 1174,
+        "eval_exploits_sharing_incident_with_train": 0
+      }
+    },
+    {
+      "seed": 46,
+      "best_epoch": 8,
+      "val_f1": 0.7011,
+      "test_f1": 0.7511,
+      "test_precision": 0.7832,
+      "test_recall": 0.7215,
+      "n_train": 10221,
+      "n_train_exploit": 4709,
+      "split_stats": {
+        "counts": {
+          "val": 1771,
+          "train": 10221,
+          "test": 1777
+        },
+        "distinct_real_incidents": 1174,
+        "eval_exploits_sharing_incident_with_train": 0
+      }
+    },
+    {
+      "seed": 47,
+      "best_epoch": 22,
+      "val_f1": 0.7175,
+      "test_f1": 0.7292,
+      "test_precision": 0.8191,
+      "test_recall": 0.657,
+      "n_train": 10236,
+      "n_train_exploit": 4724,
+      "split_stats": {
+        "counts": {
+          "train": 10236,
+          "test": 1767,
+          "val": 1766
+        },
+        "distinct_real_incidents": 1174,
+        "eval_exploits_sharing_incident_with_train": 0
+      }
+    }
+  ]
+}

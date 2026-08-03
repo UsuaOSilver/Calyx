@@ -8,6 +8,17 @@
 
 > Preventing blockchain exploits at two critical layers: smart contract vulnerabilities and UI manipulation detection.
 
+> ### 📋 Read this first: [docs/AUDIT_LOG.md](docs/AUDIT_LOG.md)
+>
+> On 2026-08-02/03 I audited this project's own reported numbers. Six findings,
+> five of them problems with claims made here: two results withdrawn (both turned
+> out to be always-predict-positive baselines), one deployment bug where the
+> pipeline was running a leakage-inflated checkpoint, and a correction to the
+> leakage figures from the *previous* audit.
+>
+> Withdrawn numbers are struck through below rather than deleted. Every finding
+> is reproducible: `make verify`.
+
 ---
 
 ## Overview
@@ -22,8 +33,8 @@ Calyx is a dual-layer blockchain security system combining Graph Neural Networks
 ### The Solution: Dual-Layer Defense
 
 **Layer 1: Smart Contract Code Analysis**
-- Source-code GNN: 3-layer GCN trained on 4,028 audit findings from 17 sources (F1=0.859, Recall=1.000)
-- Bytecode GNN: CFG-based GNN for closed-source contracts, trained on 13,901 real+synthetic graphs (**F1=0.710, Recall=0.639** under a leakage-controlled incident-grouped split; the older F1=0.878 came from a random split with 87.9% incident overlap — see [RESULTS.md](docs/RESULTS.md))
+- ~~Source-code GNN: 3-layer GCN trained on 4,028 audit findings from 17 sources (F1=0.859, Recall=1.000)~~ — **withdrawn 2026-08-02.** The reported figure was the always-predict-exploit baseline, not a measurement of detection. See [Withdrawn: the source-code GNN](docs/RESULTS.md#withdrawn-the-source-code-gnn-result). This component is not part of the pipeline.
+- Bytecode GNN: CFG-based GNN for closed-source contracts, trained on 13,901 real+synthetic graphs (**F1=0.710, Recall=0.639** under a leakage-controlled incident-grouped split; the older F1=0.878 came from a random split with 81.5% incident overlap — see [RESULTS.md](docs/RESULTS.md))
 - AM Pattern Detector: heuristic opcode-sequence scanner for AM3–AM8 asset-management vulnerabilities (no API); AM1/AM2 detected by TaintAnalyzer
 - Slither static analysis (90+ detectors) as a validation stage
 - AdversarialClassifier: 6-signal pre-attack deployment triage (Stage 9, LookAhead-style)
@@ -39,7 +50,7 @@ Calyx is a dual-layer blockchain security system combining Graph Neural Networks
 | Component | Description | Status |
 |-----------|-------------|--------|
 | **Calldata Verifier** | UI manipulation detection (ABI decoding + comparison) | Production-ready |
-| **GNN Analyzer (source)** | 3-layer GCN trained on 4,028 audit graphs, F1=0.859, Recall=1.000 | Trained + deployed |
+| **GNN Analyzer (source)** | ~~3-layer GCN trained on 4,028 audit graphs, F1=0.859, Recall=1.000~~ | **Withdrawn** — metric was the class prior; not in the pipeline |
 | **GNN Analyzer (bytecode)** | 3-layer GCN trained on 13,901 real+synthetic graphs, F1=0.710, Recall=0.639 (leakage-controlled) | Trained + deployed |
 | **AM Pattern Detector** | Heuristic opcode scanner for AM3–AM8 vulns (SoK DeFi Attacks), no API | Production-ready |
 | **Taint Analyzer** | Data-flow taint analysis: AM1/AM2 (SKANF Gap 2) + AM6 oracle taint + AM8 delegatecall | Production-ready |
@@ -66,8 +77,8 @@ Incoming Transaction / Contract Address
         │                                                         │
         ▼                                                         ▼ BYTECODE PATH (SKANF-Lite)
 ┌───────────────────┐    ┌──────────────────────┐   ┌────────────────────────────┐
-│ Calldata Verifier │    │    GNN Analyzer       │   │  Etherscan → CFG Profiler  │
-│ (UI vs calldata)  │    │  F1=0.859 R=1.000     │   │  → Decompiler → TxnAnalyzer│
+│ Calldata Verifier │    │  GNN Analyzer (source)│   │  Etherscan → CFG Profiler  │
+│ (UI vs calldata)  │    │  WITHDRAWN — see below│   │  → Decompiler → TxnAnalyzer│
 └────────┬──────────┘    └──────────┬───────────┘   └─────────────┬──────────────┘
          │                          │                              │
          │               ┌──────────▼───────────┐   ┌─────────────▼──────────────┐
@@ -146,16 +157,60 @@ Epochs:      50 (early stopping, patience=10)
 Dropout:     0.3
 ```
 
-### Performance
+### Performance — WITHDRAWN 2026-08-02
 
-| Metric | Result | Target | Pass |
-|--------|--------|----------------|------|
-| Test F1 | 0.859 | ≥0.85 | ✅ |
-| Test Recall | 1.000 | ≥0.90 | ✅ |
-| Test Accuracy | 0.752 | ≥0.90 | ❌ |
-| Test Precision | 0.752 | — | — |
+| Metric | Previously reported | Status |
+|--------|--------|----------------|
+| Test F1 | ~~0.859~~ | Withdrawn — equals the always-predict-exploit baseline |
+| Test Recall | ~~1.000~~ | Withdrawn — the model predicted `exploit` on every input |
+| Test Accuracy | ~~0.752~~ | Withdrawn — equals the test-set exploit base rate |
+| Test Precision | ~~0.752~~ | Withdrawn — equals the test-set exploit base rate |
 
-**Note:** Recall=1.0 with Accuracy=0.752 reflects class imbalance in the training set (75% exploit, 25% benign). The model never misses an exploit but has false positives on benign transactions. Accuracy target is not met.
+**These four numbers are the metrics of a constant classifier**, reproducible in
+closed form from the class balance alone: on a test split with a 0.752 positive
+rate, predicting `exploit` everywhere yields precision = accuracy = 0.752,
+recall = 1.000, and F1 = 2(0.752)/(1.752) = 0.8586.
+
+The earlier note attributing `Recall=1.0` to class imbalance was half right —
+the imbalance is the cause, but the consequence is that the metric measures
+nothing else. Two independent faults combine:
+
+1. **The input carries no information about the label.**
+   `data/parsers/graph_builder.py` builds every graph from
+   `random.Random(md5(report_id))` — node count, edge count, roles, edge
+   endpoints and all 12 trailing float features are random draws seeded by the
+   report ID. The label is computed separately from `category`. Two findings
+   sharing a `report_id` but with opposite labels produce byte-identical
+   tensors. Features are statistically independent of the target, so no
+   architecture can exceed the class prior.
+
+2. **The loss pushed the model into the majority corner.**
+   `models/gnn/train.py:142-146` computes `pos_weight = n_exploit / n_benign`.
+   On a 75%-exploit set that upweights the *majority* positive class ≈3×. The
+   same inverted formula is recorded as a known bug, found and fixed, in
+   `models/gnn/bytecode_train.py:33-36`; `train.py` was never updated.
+
+Reproduce both findings:
+
+```bash
+PYTHONPATH=. python scripts/audit_source_gnn.py
+```
+
+The audit proves fault 1 statically (no training required) and then trains the
+real `CalyxGNN`, which collapses to flagging 100% of test samples. Retrained on
+the original data — which survives in the local working copy — it reproduces the
+claim exactly: **F1 0.859, Recall 1.000, Precision 0.752, Accuracy 0.752**,
+identical to the always-predict-exploit baseline on the same split.
+
+The feature schemas documented immediately above (`age_days`, `has_fallback`,
+`function_type`, …) describe an intended design that `graph_builder.py` does not
+implement. The checkpoint and training data are gitignored and do not ship with the
+repository, but both survive in the local working copy, where the original run
+has been replayed exactly. The checkpoint itself was overwritten: `train.py` was
+later repointed at the bytecode dataset while still saving to `best_model.pt`.
+
+Nothing in `BytecodePipeline` loads this model. The active, leakage-controlled
+bytecode checkpoint is unaffected; see [RESULTS.md](docs/RESULTS.md).
 
 ---
 
@@ -365,7 +420,13 @@ Key papers informing the architecture (21 reviewed):
 7. **DeFi Attacks SoK** (Liyi Zhou, IEEE S&P, arXiv:2208.13035) — systematic DeFi attack taxonomy; basis for AM6–AM8 detector extensions and `similarity_scanner.py` fingerprint taxonomy.
 8. **Smart-LLaMA, SymGPT, CKG-LLM, LightCross, TRACE, SmartLLMSentry, DeCoAgent** — Additional techniques
 
-Key finding: Hybrid GNN + Static achieves strong recall (1.000); SKANF-style bytecode pipeline catches vulnerabilities in closed-source contracts that every other tool produces zero output on.
+Key finding: the SKANF-style bytecode pipeline catches vulnerabilities in closed-source contracts that every other tool produces zero output on.
+
+> The former claim here — "Hybrid GNN + Static achieves strong recall (1.000)" —
+> is **withdrawn**. The saved confusion matrix is `TP=69, FP=31, TN=0, FN=0`: the
+> model returned "vulnerable" for all 100 samples, so recall is 1.000 by
+> construction and precision is just the base rate. See
+> [RESULTS.md](docs/RESULTS.md#also-withdrawn-the-week-910-hybrid-result).
 
 ---
 

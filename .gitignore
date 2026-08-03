@@ -309,6 +309,7 @@ results/
 !results/
 results/*
 !results/multi_seed_available_data.json
+!results/multi_seed_full_dataset.json
 !results/evmbench_detect_bytecode/
 results/evmbench_detect_bytecode/*
 !results/evmbench_detect_bytecode/aggregate.json

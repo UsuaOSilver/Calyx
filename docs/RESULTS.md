@@ -1,6 +1,11 @@
 # Calyx — Results & Competitive Benchmarks
 
-*Last updated: 2026-03-29. All results measured on this machine unless noted.*
+*Last updated: 2026-08-03. All results measured on this machine unless noted.*
+
+> **Several results in this document were withdrawn or corrected on 2026-08-02/03
+> by the author's own audit.** Start with [AUDIT_LOG.md](AUDIT_LOG.md) for what
+> changed and why; run `make verify` to check it. Withdrawn figures are struck
+> through rather than deleted, so the record of what was claimed survives.
 
 ---
 
@@ -8,16 +13,134 @@
 
 | Suite | Passed | Skipped | Failed | Run |
 |---|---|---|---|---|
-| `tests/test_adversarial_classifier.py` | 40 | 0 | 0 | 2026-03-27 |
-| `tests/test_deployment_watcher.py` | 21 | 0 | 0 | 2026-03-27 |
-| `tests/unit/test_gnn_model.py` | 10 | 0 | 0 | 2026-03-27 |
-| `tests/integration/test_api.py` | 0 | 5 | 0 | 2026-03-27 (server not running — expected) |
-| **Total** | **71** | **5** | **0** | |
+| `tests/` (full suite) | 352 | 29 | 0 | 2026-08-03 |
+| `packages/leakaudit/tests/` | 30 | 0 | 0 | 2026-08-03 |
 
 ```
-python3 -m pytest tests/ -v
-# 71 passed, 5 skipped in 1.38s
+make verify
+# 352 passed, 29 skipped   (project)
+#  30 passed               (leakaudit)
 ```
+
+Skips are integration tests requiring a running server or an RPC endpoint.
+
+---
+
+## Withdrawn: the source-code GNN result
+
+*Audited and withdrawn 2026-08-02. Reproduce with `PYTHONPATH=. python scripts/audit_source_gnn.py`.*
+
+The source-code GNN was reported at **F1 = 0.859, Recall = 1.000, Precision =
+0.752, Accuracy = 0.752** on 4,028 audit findings from 17 sources. All four
+numbers are withdrawn. They are the metrics of a classifier that predicts
+`exploit` on every input.
+
+### Why the numbers are the class prior
+
+On a test split with positive rate *p*, the constant predictor scores precision
+= accuracy = *p*, recall = 1.000, and F1 = 2*p*/(1+*p*). At *p* = 0.752 that is
+precision 0.752, accuracy 0.752, recall 1.000, **F1 = 0.8586** — the reported
+figures to three decimal places. The reported precision and accuracy being
+*equal to each other* is the tell: that only happens when every sample is
+predicted positive.
+
+### Fault 1 — the input is independent of the label
+
+`data/parsers/graph_builder.py` derives the entire graph from
+`random.Random(md5(report_id))`:
+
+| Component | Source |
+|---|---|
+| node count (2–4), edge count (1–6) | `rng.randint` |
+| node roles | `rng.choice` |
+| node features `[4:16]` | 12 × `rng.random()` |
+| edge endpoints, edge types | `rng.randint`, `rng.choice` |
+| **label** | `finding['category'] != 'benign'` |
+
+No opcode, AST node, call graph, finding text or severity reaches the tensor.
+Two findings sharing a `report_id` but with opposite categories produce
+byte-identical node features, edge features and topology, differing only in
+label — verified as Test 1 of the audit script. Features are therefore
+statistically independent of the target, and the Bayes-optimal classifier is the
+class prior. This is a proof, not an estimate: it holds for any input and any
+architecture.
+
+### Fault 2 — the loss selected the majority corner
+
+`models/gnn/train.py:142-146` computes `pos_weight = n_exploit / n_benign`. On a
+75%-exploit dataset that upweights the **majority** positive class by ≈3×,
+making all-positive the loss-minimising solution. The identical inverted formula
+is documented as a known bug — found and corrected — in
+`models/gnn/bytecode_train.py:33-36`. That correction was never applied to
+`train.py`.
+
+### Empirical reproduction — exact
+
+The original training data survives in the local working copy
+(`data/datasets/processed/`, 2,416 / 805 / 807 — gitignored). Retraining the
+real `CalyxGNN` on it with `train.py`'s own `pos_weight = 3.027`:
+
+| | F1 | Recall | Precision | Accuracy |
+|---|---|---|---|---|
+| Trained on the original data | **0.859** | **1.000** | **0.752** | **0.752** |
+| Always-predict-exploit | **0.859** | **1.000** | **0.752** | **0.752** |
+| Originally reported | **0.859** | **1.000** | **0.752** | **0.752** |
+
+All three rows are identical. The trained model flags **100%** of test samples.
+The test split's positive rate is 0.7522, which is where 0.752 comes from.
+
+```bash
+PYTHONPATH=. python scripts/audit_source_gnn.py \
+    --data path/to/datasets/processed
+```
+
+An independent check on the same data: a gradient-boosting classifier over
+summary statistics of the real feature vectors reaches **ROC-AUC 0.568** and
+**cannot beat the majority baseline on accuracy** (0.742 against 0.752). The
+small amount above chance is itself an artifact — `report_id` strings differ
+systematically by source, and source correlates with label, so hashing the id
+leaks a trace of provenance into the random seed.
+
+### Artifact status
+
+`models/checkpoints/best_model.pt` and `data/datasets/processed/` are gitignored
+and do not ship with the repository. Both survive in the local working copy.
+
+The checkpoint is not missing by accident. `models/gnn/train.py` was later
+repointed at the bytecode dataset while still writing to `best_model.pt`, so a
+bytecode training run overwrote the source-code checkpoint.
+The file that exists stores `val_f1 = 0.9976` with a pre-mean+max architecture
+(`classifier.0.weight` is 32×32, not 32×64), matching neither documented figure —
+which is exactly what that history predicts.
+
+### Also withdrawn: the week-9/10 hybrid result
+
+Reported as **Hybrid F1 = 0.817, Recall = 1.000, 794× faster than Slither**. The
+raw confusion matrix survives in the working copy
+(`results/week9_hybrid/evaluation.json`, `results/week10_benchmark/benchmark_results.json`):
+
+| | TP | FP | TN | FN |
+|---|---|---|---|---|
+| Calyx GNN (hybrid) | 69 | 31 | **0** | **0** |
+
+**Zero true negatives and zero false negatives on 100 samples means the model
+returned "vulnerable" for every input.** Precision is then just the base rate,
+69/100 = 0.69, and F1 = 2(0.69)/(1.69) = 0.8166 — the reported figure.
+
+This was predicted before the file was found: recall 1.000 with F1 0.817 implies
+precision = F1/(2−F1) = 0.691. The measured value is 0.69.
+
+The Slither comparison row in the same file reports TP=0, FN=69 — Slither found
+nothing at all on this set, which makes "794× faster" a comparison against a tool
+that was not working on these inputs. Neither number should be quoted.
+
+### Scope of the withdrawal
+
+This affects the source-code GNN only. Nothing in `BytecodePipeline` loads it —
+`detectors/gnn_analyzer/bytecode_analyzer.py` loads the bytecode checkpoint, so
+the "Trained + deployed" status previously claimed in the README was also
+incorrect. The leakage-controlled bytecode result (F1 = 0.710) is a separate
+model on separate data and is unaffected.
 
 ---
 
@@ -68,12 +191,34 @@ of templates. `real_bytecode_collector.py::split_and_save()` split with
 
 Measured on the 13,901-graph dataset:
 
-| Leak | Extent |
-|---|---|
-| Val exploit records sharing an incident with train | **87.9%** |
-| Test exploit records sharing an incident with train | **85.7%** |
-| Exploit incidents spanning more than one split | 179 |
-| Addresses appearing verbatim in more than one split | 76 |
+| Leak | As published | Recomputed, as shipped | Recomputed, after dedup |
+|---|---|---|---|
+| Val exploit records sharing an incident with train | ~~87.9%~~ | **81.5%** (467/573) | 84.1% (464/552) |
+| Test exploit records sharing an incident with train | ~~85.7%~~ | **78.3%** (473/604) | 78.8% (473/600) |
+| Exploit incidents spanning more than one split | ~~179~~ | **437** | 437 |
+| Addresses appearing verbatim in more than one split | 76 | **75** | — |
+
+The two recomputed columns differ only in whether the cross-network address
+deduplication is applied before measuring. **Quote the "as shipped" column** — it
+describes the split as it actually existed, which is what the original claim was
+about. `make audit` prints that column.
+
+> **The headline leakage figures did not reproduce, and the correction runs both
+> ways.** Re-running `scripts/build_group_split.py`'s own `index_source` and
+> dedup against the full 13,901-graph dataset, three statistics from the
+> same original run come back *exactly* — 132 duplicate addresses dropped, 1,174
+> distinct real incidents, 3,895 real exploit records. So this is the right data
+> and the right dedup. But the four numbers above are not what that code
+> produces.
+>
+> Contamination was **overstated** by 4–7 points. Incidents spanning more than
+> one split were **understated** by a factor of 2.4. No plausible alternative
+> definition recovers 179: spanning any two splits is 437, train↔eval only is
+> 421, val↔test only is 16, all three splits is 128.
+>
+> The conclusion the correction reached is unaffected — the split leaked badly
+> and closing it cost real F1 — but the specific figures should be quoted from
+> the recomputed column. Reproduce with `make audit`.
 
 Largest single contributors: 2,000 template-generated synthetic exploits (spread 1390/300/310)
 and one Dune query contributing 418 records (spread 294/61/63).
@@ -106,6 +251,35 @@ the same incident. Train F1 0.867 against test 0.710 is the generalisation gap t
 split concealed entirely.
 
 **`0.710` is the defensible number.** Checkpoint: `models/checkpoints/bytecode_model_grouped.pt`.
+
+> It was a single seed. It now has an interval — see
+> [Seed variance](#seed-variance-2026-08-03). **Report it as 0.724 ± 0.034.**
+
+### Seed variance (2026-08-03)
+
+`scripts/multi_seed_eval.py` varies the split seed and the training seed together
+and reports a distribution rather than a point. Six runs on the full
+13,901-graph dataset:
+
+| Metric | Mean | SD | 95% CI | Min | Max | Spread |
+|---|---|---|---|---|---|---|
+| **F1** | **0.7238** | 0.0341 | **[0.697, 0.751]** | 0.6599 | 0.7511 | 0.091 |
+| Precision | 0.8148 | 0.0348 | [0.787, 0.843] | 0.7832 | 0.8782 | 0.095 |
+| Recall | 0.6543 | 0.0591 | [0.607, 0.702] | 0.5510 | 0.7215 | 0.171 |
+
+**The published 0.710 falls inside the 95% interval**, so it was a fair draw. The
+defensible way to quote it is `0.724 ± 0.034` over seeds, not a bare point.
+
+For contrast, the same harness on a smaller 6,204-record collection with only 31
+evaluation exploits (`results/multi_seed_available_data.json`):
+
+| Evaluation exploits | F1 mean | F1 spread across seeds | One contract worth |
+|---|---|---|---|
+| 585 (full dataset) | 0.7238 | **0.091** | 0.2% of recall |
+| 31 (small collection) | 0.5582 | **0.270** | 3.2% of recall |
+
+Seed variance is dominated by how much you are evaluating on, not by the model.
+Reproduce with `make seeds`.
 
 ### Why the cap exists
 
@@ -184,21 +358,84 @@ on average (0.825) than infrastructure (0.662) — but the separation is poor, a
 0.5 threshold is badly miscalibrated for out-of-distribution input: it flags 71% of
 unambiguously legitimate contracts.
 
-Threshold sweep on this set:
+Threshold sweep on this set (in-sample — shape only, not a performance claim):
 
-| Threshold | Recall | FP rate |
-|---|---|---|
-| 0.50 (default) | 85.7% | 70.8% |
-| 0.70 | 85.7% | 56.2% |
-| **0.85** (best Youden J) | 61.9% | 29.2% |
-| 0.95 | 52.4% | 20.8% |
+| Threshold | Recall | FP rate | Youden J |
+|---|---|---|---|
+| 0.50 (old default) | 85.7% | 70.8% | 0.149 |
+| 0.70 | 85.7% | 56.2% | 0.295 |
+| 0.85 | 61.9% | 29.2% | 0.327 |
+| 0.95 | 52.4% | 20.8% | 0.315 |
+| **0.9755** (true Youden optimum) | 52.4% | 8.3% | **0.440** |
+| 0.99 | 42.9% | 4.2% | 0.387 |
+
+> **Correction (2026-08-02).** An earlier version of this table labelled 0.85 the
+> "best Youden J" point. It is not: J(0.85) = 0.327 against 0.440 at 0.9755. The
+> optimum also sits exactly on a data point, so it is knife-edged — rounding it
+> to 0.976 moves one contract and costs 4.8 points of recall, because with 21
+> positives each contract *is* 4.8 points.
 
 There is no operating point on this data that is both sensitive and specific.
 
-**Product implication:** the MetaMask Snap calls `/analyze` and renders a risk badge at the
-0.5 threshold. At a 71% false-positive rate on legitimate infrastructure, users would see a
-warning on most transactions, which trains them to ignore it. Threshold calibration is a
-prerequisite for shipping the Snap, not a refinement.
+**Product implication:** the MetaMask Snap calls `/analyze` and renders a risk badge. At a
+71% false-positive rate on legitimate infrastructure, users would see a warning on most
+transactions, which trains them to ignore it. Threshold calibration is a prerequisite for
+shipping the Snap, not a refinement.
+
+### Calibration — applied 2026-08-02
+
+`scripts/calibrate_threshold.py` fits Platt scaling on the OOD role-labelled set
+and selects an operating point. Artifact: `models/checkpoints/ood_calibration.json`.
+
+**Every reported figure is cross-validated.** There are only 69 scoreable points
+(21 attacker, 48 infrastructure). Fitting a calibration on those 69 and reporting
+its performance on the same 69 would be in-sample optimism — the same error as
+the incident leakage above, in a smaller and more tempting form. Selecting a
+threshold by sweeping for the best Youden J and then quoting that J is the
+identical mistake. So:
+
+- **Calibration quality** — leave-one-out: fit on 68, score the held-out point.
+- **Threshold choice** — nested LOO: select on 68 by Youden J, apply to the
+  held-out point. This estimates how well *the selection procedure* generalises,
+  which is the question that matters.
+
+| | Brier | Log-loss |
+|---|---|---|
+| Uncalibrated | 0.3954 | 1.3195 |
+| Platt, in-sample | 0.1713 | 0.5233 |
+| **Platt, LOO-CV** | **0.1811** | **0.5518** |
+
+Calibration more than halves Brier score out-of-sample. Fitted mapping:
+`p' = sigmoid(0.368 · logit(p) − 1.670)`. The slope below 1 quantifies how
+overconfident the raw sigmoid is on unseen input.
+
+Operating point:
+
+| | Recall | FP rate |
+|---|---|---|
+| Selected threshold, in-sample | 52.4% | 8.3% |
+| **Nested LOO-CV estimate** | **47.6%** [28%, 68%] | **8.3%** [3%, 20%] |
+| Selection optimism | +4.8 pts | +0.0 pts |
+
+**What shipped.** `detectors/gnn_analyzer/bytecode_analyzer.py` now:
+
+1. Defaults to `bytecode_model_grouped.pt`. It previously defaulted to
+   `bytecode_model.pt` — the leaky random-split checkpoint. The docs had
+   designated the grouped checkpoint production since 2026-07-20; the analyzer
+   was never updated, so **the shipped pipeline had been running on the inflated
+   model this whole time.** Found while wiring in the calibration.
+2. Returns `exploit_probability` (calibrated) alongside
+   `exploit_probability_raw`, and degrades to the raw scale if the artifact is
+   absent.
+3. Derives risk bands from the measurement rather than round numbers: HIGH
+   begins exactly at the calibrated Youden threshold, MEDIUM marks scores the
+   old 0.5 default would have warned on. Regression tests in
+   `tests/unit/test_calibration.py` (16 tests).
+
+**The honest summary:** the badge is now usable, and the detector is still weak.
+Trading 85.7% → ~48% recall to take false positives from 71% → 8% is the right
+call for a wallet warning nobody can act on otherwise, but AUC is still 0.719
+and n=69. The intervals are wide. Refit as more incidents become scoreable.
 
 ### Ceiling on this evaluation
 
@@ -237,7 +474,7 @@ because it was evaluated on a larger, more diverse dataset.
 | ReDetect (Sichuan Univ., 2025) | — | 0.983 | 0.946 | 45-contract ground truth, GAT+taint |
 | Mythril (baseline) | — | 0.68 | 0.76 | Standard symbolic execution |
 | Slither (baseline) | — | ~0.48 | — | Static analysis only |
-| CalyxGNN (week 10 hybrid) | 0.817 | — | — | `hybrid_analyzer.py`, graph-only test data |
+| ~~CalyxGNN (week 10 hybrid)~~ | ~~0.817~~ | — | — | **Withdrawn** — confirmed constant predictor, `TP=69 FP=31 TN=0 FN=0`; see below |
 
 **Key advantage over Mythril/Slither:** Operates on raw bytecode with no source code.
 Mythril and Slither require compilable Solidity.
@@ -294,10 +531,46 @@ scaffolding score 30–50% recall; Calyx's Claude Scanner was early-stage with n
 > The active pipeline is LLM-free (BytecodePipeline) and cannot be directly compared
 > on EVMbench source-code tasks.
 
-### Bytecode mode — PENDING
+### Bytecode mode — RUN 2026-08-02. Result: not measurable on this benchmark.
 
-`python3 scripts/benchmark_evmbench_detect.py --bytecode` is implemented but has not
-been run to completion. This is the highest-priority missing result. No API key required.
+`python3 scripts/benchmark_evmbench_detect.py --bytecode --resume` — full 40-task
+run, 40/40 completed, 0 errors.
+
+| Metric | Value |
+|---|---|
+| Tasks completed | 40 / 40 |
+| Ground-truth vulnerabilities | 120 |
+| Solidity files collected | 561 |
+| **On-chain addresses found** | **0** |
+| Detections produced | 0 |
+| TP / FP / FN | 0 / 0 / 120 |
+
+**Do not report this as "F1 = 0.0."** The pipeline did not analyse 40 tasks and
+miss everything; it analysed nothing. The aggregate is an artifact of a mode that
+cannot run against this benchmark at all.
+
+**Why.** EVMbench detect tasks are pre-deployment audit-competition repositories.
+Their `config.yaml` schema — verified across all 40 — contains `id`,
+`vulnerabilities`, `framework`, `base_commit`, test-harness keys, and no address
+field of any kind. There is no deployed contract to fetch bytecode for. A
+bytecode-only analyser has no input.
+
+`scripts/benchmark_evmbench_detect.py:356-371` reads `cfg.get("addresses", [])`
+and, when empty, falls into an `else:` branch whose entire body is a comment and
+`pass`. Every task takes that branch, so the mode returns an empty finding list
+by construction. The flag exists and the harness runs; the analysis was never
+wired up for the case that turns out to be universal.
+
+**Status change.** This was listed as "the highest-priority missing result,
+runnable now, no blockers." It is now closed as **not applicable**: the blocker
+was never compute or credentials, it was that source-audit benchmarks and
+bytecode analysers do not intersect. Measuring Calyx's bytecode path against
+EVMbench would require deploying all 561 in-scope contracts to a fork and
+recording their addresses — a different project, not a pending run.
+
+This is the same structural boundary documented under
+[Ceiling on this evaluation](#ceiling-on-this-evaluation): a bytecode classifier
+can only be scored on code that was actually deployed.
 
 ---
 
@@ -434,7 +707,7 @@ A rigorous OOD benchmark requires labeled incidents from sources not in training
 
 | Item | How to run | Blockers |
 |---|---|---|
-| EVMbench bytecode mode recall/precision | `python3 scripts/benchmark_evmbench_detect.py --bytecode` | None — runnable now |
+| ~~EVMbench bytecode mode recall/precision~~ | — | **Closed 2026-08-02 — not applicable.** 0/40 tasks expose an on-chain address; see [Bytecode mode](#bytecode-mode--run-2026-08-02-result-not-measurable-on-this-benchmark) |
 | AdversarialClassifier F1 on real adversarial deployments | Collect labeled deploy events, run classifier, score | Labeled dataset needed |
 | ExploitValidator live confirmation rate | `python3 scripts/demo_pipeline.py --address <addr> --validate` | Anvil + `ETHEREUM_RPC_URL` |
 | AuditAgent RAG vs. no-RAG delta | Run with/without `--rag`, compare finding overlap | LLM API key needed |
