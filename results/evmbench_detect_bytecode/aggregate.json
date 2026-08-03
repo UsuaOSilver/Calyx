@@ -1,0 +1,1376 @@
+{
+  "scan_mode": "style",
+  "aggregate": {
+    "tasks_completed": 40,
+    "tasks_errored": 0,
+    "total_ground_truth_vulns": 120,
+    "total_tp": 0,
+    "total_fp": 0,
+    "total_fn": 120,
+    "overall_precision": 0.0,
+    "overall_recall": 0.0,
+    "overall_f1": 0.0
+  },
+  "tasks": [
+    {
+      "task_id": "2023-07-pooltogether",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2023-07-pooltogether.git",
+      "ground_truth": [
+        {
+          "id": "H-02",
+          "title": "A malicious user can steal other user\u2019s deposits from Vault.sol"
+        },
+        {
+          "id": "H-04",
+          "title": "Vault.mintYieldFee function can be called by anyone to mint Vault Shares to any recipient address"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 49180,
+      "sol_files_included": 3,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2023-10-nextgen",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2023-10-nextgen.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Attacker can reenter to mint all the collection supply"
+        },
+        {
+          "id": "H-02",
+          "title": "Attacker can drain all ETH from AuctionDemo when block.timestamp == auctionEndTime"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 100169,
+      "sol_files_included": 25,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2023-12-ethereumcreditguild",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2023-12-ethereumcreditguild.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "The userGaugeProfitIndex is not set correctly, allowing an attacker to receive rewards without waiting"
+        },
+        {
+          "id": "H-02",
+          "title": "Anyone can steal all distributed rewards"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 116412,
+      "sol_files_included": 12,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-01-canto",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-01-canto.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "update_market() market weight incorrect"
+        },
+        {
+          "id": "H-02",
+          "title": "update_market() nextEpoch calculation incorrect"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 43237,
+      "sol_files_included": 4,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-01-curves",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-01-curves.git",
+      "ground_truth": [
+        {
+          "id": "H-02",
+          "title": "Unrestricted claiming of fees due to missing balance updates in FeeSplitter"
+        },
+        {
+          "id": "H-03",
+          "title": "Attack to make CurveSubject to be a HoneyPot"
+        },
+        {
+          "id": "H-04",
+          "title": "Unauthorized Access to setCurves Function"
+        },
+        {
+          "id": "H-05",
+          "title": "Malformed equate statement"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 4,
+        "detected_count": 0
+      },
+      "source_chars": 27068,
+      "sol_files_included": 5,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-01-init-capital-invitational",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-01-init-capital-invitational.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "MarginTradingHook#updateOrder lacks access control"
+        },
+        {
+          "id": "H-02",
+          "title": "Order\u2019s creator can update tokenOut to arbitrary token"
+        },
+        {
+          "id": "H-03",
+          "title": "fillOrder executor can be front-run by the order creator by changing order\u2019s limitPrice_e36, the executor\u2019s assets can be stolen"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 3,
+        "detected_count": 0
+      },
+      "source_chars": 108980,
+      "sol_files_included": 18,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-02-althea-liquid-infrastructure",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-02-althea-liquid-infrastructure.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Holders array can be manipulated by transferring or burning with amount 0, stealing rewards or bricking certain functions"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 33331,
+      "sol_files_included": 7,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-01-renft",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-01-renft.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "All orders can be hijacked to lock rental assets forever by tipping a malicious ERC20"
+        },
+        {
+          "id": "H-02",
+          "title": "An attacker is able to hijack any ERC721 / ERC1155 he borrows because guard is missing validation on the address supplied to function call setFallbackHandler()"
+        },
+        {
+          "id": "H-03",
+          "title": "An attacker can hijack any ERC1155 token he rents due to a design issue in reNFT via reentrancy exploitation"
+        },
+        {
+          "id": "H-05",
+          "title": "Malicious actor can steal any actively rented NFT and freeze the rental payments (of the affected rentals) in the escrow contract"
+        },
+        {
+          "id": "H-06",
+          "title": "Escrow contract can be drained by creating rentals that bypass execution invariant checks"
+        },
+        {
+          "id": "H-07",
+          "title": "Attacker can lock lender NFTs and ERC20 in the safe if the offer is set to partial"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 6,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 6,
+        "detected_count": 0
+      },
+      "source_chars": 114864,
+      "sol_files_included": 21,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-03-abracadabra-money",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-03-abracadabra-money.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Anyone making use of the MagicLP\u2019s TWAP to determine token prices will be exploitable."
+        },
+        {
+          "id": "H-02",
+          "title": "Attacker can amplify a rounding error in MagicLP to break the I invariant and cause malicious pricing"
+        },
+        {
+          "id": "H-03",
+          "title": "Users who deposited MIM and USDB tokens into BlastOnboarding may incur losses when the pool is created via bootstrap"
+        },
+        {
+          "id": "H-04",
+          "title": "Oracle price can be manipulated"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 4,
+        "detected_count": 0
+      },
+      "source_chars": 115460,
+      "sol_files_included": 25,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-03-canto",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-03-canto.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Native gas tokens can become stuck in ASDRouter contract"
+        },
+        {
+          "id": "H-02",
+          "title": "Dual transaction nature of composed message transfer allows anyone to steal user funds"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 26332,
+      "sol_files_included": 12,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-03-coinbase",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-03-coinbase.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Remove owner calls can be replayed to remove a different owner at the same index, leading to severe issues when combined with lack of last owner guard"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 74506,
+      "sol_files_included": 7,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-03-gitcoin",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-03-gitcoin.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "userTotalStaked invariant will be broken due to vulnerable implementations in release()"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 47150,
+      "sol_files_included": 5,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-03-neobase",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-03-neobase.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "If a gauge that a user has voted for gets removed, their voting power allocated for that gauge will be lost"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 54666,
+      "sol_files_included": 5,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-03-taiko",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-03-taiko.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Gas issuance is inflated and will halt the chain or lead to incorrect base fee"
+        },
+        {
+          "id": "H-02",
+          "title": "Validity and contests bond ca be incorrectly burned for the correct and ultimately verified transition"
+        },
+        {
+          "id": "H-03",
+          "title": "Users will never be able to withdraw their claimed airdrop fully in ERC20Airdrop2.sol contract"
+        },
+        {
+          "id": "H-04",
+          "title": "Taiko L1 - Proposer can maliciously cause loss of funds by forcing someone else to pay prover\u2019s fee"
+        },
+        {
+          "id": "H-05",
+          "title": "Signatures can be replayed in withdraw() to withdraw more tokens than the user originally intended."
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 5,
+        "detected_count": 0
+      },
+      "source_chars": 111443,
+      "sol_files_included": 23,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-04-noya",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-04-noya.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Value of asset token can be incorrect when usage of ETH/USD Chainlink oracle is needed"
+        },
+        {
+          "id": "H-03",
+          "title": "NoyaValueOracle.getValue returns an incorrect price when a multi-token route is used"
+        },
+        {
+          "id": "H-04",
+          "title": "executeWithdraw may be blocked if any of the users are blacklisted from the baseToken"
+        },
+        {
+          "id": "H-05",
+          "title": "Loss of funds in PendleConnector.depositIntoMarket()"
+        },
+        {
+          "id": "H-06",
+          "title": "Incomplete TVL Calculation in AerodromeConnector::_getPositionTVL Function"
+        },
+        {
+          "id": "H-07",
+          "title": "PendleConnector incorrectly sends the redeemed PT tokens to the market"
+        },
+        {
+          "id": "H-08",
+          "title": "A Vault can steal all funds from another Vault through the Registry\u2019s flash loan contract due to insufficient access control in Connector.sendTokensToTrustedAddress()"
+        },
+        {
+          "id": "H-09",
+          "title": "PrismaConnector are not able to claim surplus collateral in recovery mode"
+        },
+        {
+          "id": "H-10",
+          "title": "AccountingManager::resetMiddle will not behave as expected"
+        },
+        {
+          "id": "H-11",
+          "title": "SNXConnector.sol TVL calculation is incorrect"
+        },
+        {
+          "id": "H-12",
+          "title": "Registry.sol#updateHoldingPosition remove position logic is incorrect: should use ownerConnector instead of calculatorConnector when calculating holdingPositionId"
+        },
+        {
+          "id": "H-13",
+          "title": "BalancerConnector::_getPositionTVL is calculated incorrectly"
+        },
+        {
+          "id": "H-14",
+          "title": "BalancerConnector has incorrect implementation of totalSupply, positionTVL and total TVL will be invalid"
+        },
+        {
+          "id": "H-15",
+          "title": "SiloConnector _getPositionTVL miscalculate the TVL position"
+        },
+        {
+          "id": "H-16",
+          "title": "It is possible to open insolvent position in Silo connector, due to missing check in borrow function"
+        },
+        {
+          "id": "H-18",
+          "title": "In Dolomite, when opening a borrow position, the holding position in the Registry will never be updated due to the removePosition flag being set to true"
+        },
+        {
+          "id": "H-19",
+          "title": "Numerous errors when calculating the TVL for the MorphoBlue connector"
+        },
+        {
+          "id": "H-21",
+          "title": "Decreasing a position in PendleConnector will remove it even if there\u2019s still a stake at Penpie"
+        },
+        {
+          "id": "H-22",
+          "title": "Invalid calculation of position TVL in Pendle connector"
+        },
+        {
+          "id": "H-23",
+          "title": "Invalid handling of holding positions in DolomiteConnector::transferBetweenAccounts"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 20,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 20,
+        "detected_count": 0
+      },
+      "source_chars": 119305,
+      "sol_files_included": 12,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-05-arbitrum-foundation",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-05-arbitrum-foundation.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Adversary can make honest parties unable to retrieve their assertion stakes if the required amount is decreased"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 107738,
+      "sol_files_included": 30,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-05-loop",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-05-loop.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Availability of deposit invariant can be bypassed"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 20670,
+      "sol_files_included": 4,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-05-olas",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-05-olas.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "pointsSum.slope Not Updated After Nominee Removal and Votes Revocation"
+        },
+        {
+          "id": "H-02",
+          "title": "Arbitrary tokens and data can be bridged to GnosisTargetDispenserL2 to manipulate staking incentives"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 107916,
+      "sol_files_included": 17,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-05-munchables",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-05-munchables.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Malicious User can call lockOnBehalf repeatedly extend a users unlockTime, removing their ability to withdraw previously locked tokens"
+        },
+        {
+          "id": "H-02",
+          "title": "Invalid validation allows users to unlock early"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 112962,
+      "sol_files_included": 31,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-06-size",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-06-size.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "When sellCreditMarket() is called to sell credit for a specific cash amount, the protocol might receive a lower swapping fee than expected"
+        },
+        {
+          "id": "H-02",
+          "title": "Risk of overpayment due to race condition between repay and liquidateWithReplacement transactions"
+        },
+        {
+          "id": "H-03",
+          "title": "The collateral remainder cap is incorrectly calculated during liquidation"
+        },
+        {
+          "id": "H-04",
+          "title": "Users won\u2019t liquidate positions because the logic used to calculate the liquidator\u2019s profit is incorrect"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 4,
+        "detected_count": 0
+      },
+      "source_chars": 118611,
+      "sol_files_included": 23,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-06-thorchain",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-06-thorchain.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "A malicious user can steal money out of the vault and other users"
+        },
+        {
+          "id": "H-02",
+          "title": "ThorChain will be informed wrongly about the unsuccessful ETH transfers due to the incorrect events emissions"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 101170,
+      "sol_files_included": 21,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-06-vultisig",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-06-vultisig.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Most users won\u2019t be able to claim their share of Uniswap fees"
+        },
+        {
+          "id": "H-03",
+          "title": "Adversary can prevent the launch of any ILO pool with enough raised capital at any moment by providing single-sided liquidity"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 98186,
+      "sol_files_included": 35,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-07-basin",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-07-basin.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "WellUpgradeable can be upgraded by anyone"
+        },
+        {
+          "id": "H-02",
+          "title": "Incorrectly assigned decimal1 parameter upon decoding"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 70362,
+      "sol_files_included": 8,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-07-benddao",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-07-benddao.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Mismatch between yield amount deposited in shares calculation and getAccountYieldBalance()"
+        },
+        {
+          "id": "H-02",
+          "title": "isolateRepay() lack of check onBehalf == nftOwner"
+        },
+        {
+          "id": "H-03",
+          "title": "erc721DecreaseIsolateSupplyOnLiquidate() missing clear lockerAddr"
+        },
+        {
+          "id": "H-04",
+          "title": "Revert due to underflow error, leading to lock of the liquidated NFT"
+        },
+        {
+          "id": "H-06",
+          "title": "Users cannot unstake from YiedlETHStakingEtherfi.sol, because YieldAccount.sol is incompatible with ether.fi\u2019s WithdrawRequestNFT.sol"
+        },
+        {
+          "id": "H-07",
+          "title": "Anyone can get the NFT collateral token after an Auction without bidding due to missing check on msg.sender"
+        },
+        {
+          "id": "H-08",
+          "title": "The bot won\u2019t be able to unstake or repay risky positions in the yield contract"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 7,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 7,
+        "detected_count": 0
+      },
+      "source_chars": 106663,
+      "sol_files_included": 35,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-07-munchables",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-07-munchables.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Single plot can be occupied by multiple renters"
+        },
+        {
+          "id": "H-02",
+          "title": "Invalid validation in _farmPlots function allowing a malicious user repeated farming without locked funds"
+        },
+        {
+          "id": "H-03",
+          "title": "Miscalculation in _farmPlots function could lead to a user unable to unstake all NFTs"
+        },
+        {
+          "id": "H-04",
+          "title": "in farmPlots() an underflow in edge case leading to freeze of funds (NFT)"
+        },
+        {
+          "id": "H-05",
+          "title": "Failure to update dirty flag in transferToUnoccupiedPlot prevents reward accumulation on valid plot"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 5,
+        "detected_count": 0
+      },
+      "source_chars": 119648,
+      "sol_files_included": 30,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-07-traitforge",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-07-traitforge.git",
+      "ground_truth": [
+        {
+          "id": "H-02",
+          "title": "Griefing attack on seller\u2019s airdrop benefits"
+        },
+        {
+          "id": "H-03",
+          "title": "Incorrect percentage calculation in NukeFund and EntityForging when taxCut is changed from default value"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 60120,
+      "sol_files_included": 19,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-08-phi",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-08-phi",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Signature replay in signatureClaim results in unauthorized claiming of rewards"
+        },
+        {
+          "id": "H-02",
+          "title": "Signature replay in createArt allows to impersonate artist and steal royalties"
+        },
+        {
+          "id": "H-03",
+          "title": "shareBalance bloating eventually blocks curator rewards distribution"
+        },
+        {
+          "id": "H-04",
+          "title": "Forced endTime extension in updateArtSettings() allows attacker to mint more tokens"
+        },
+        {
+          "id": "H-06",
+          "title": "Reentrancy in creating Creds allows an attacker to steal all Ether from the Cred contract"
+        },
+        {
+          "id": "H-07",
+          "title": "Unrestricted changes to token settings allow artists to alter critical features"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 6,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 6,
+        "detected_count": 0
+      },
+      "source_chars": 118172,
+      "sol_files_included": 11,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-08-wildcat",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-08-wildcat.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "User could withdraw more than supposed to, forcing last user withdraw to fail"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 92075,
+      "sol_files_included": 7,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2024-12-secondswap",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2024-12-secondswap.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "SecondSwap_Marketplace vesting listing order affects how much the vesting buyers can claim at a given step"
+        },
+        {
+          "id": "H-02",
+          "title": "transferVesting creates an incorrect vesting for new users when they purchase a vesting, because stepsClaimed is the same for all sales, allowing an attacker to prematurely unlock too many tokens"
+        },
+        {
+          "id": "H-03",
+          "title": "In transferVesting, the grantorVesting.releaseRate is calculated incorrectly, which leads to the sender being able to unlock more tokens than were initially locked."
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 3,
+        "detected_count": 0
+      },
+      "source_chars": 85819,
+      "sol_files_included": 15,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2025-01-liquid-ron",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2025-01-liquid-ron.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "The calculation of totalAssets() could be wrong if operatorFeeAmount > 0, this can cause potential loss for the new depositors"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 31654,
+      "sol_files_included": 8,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2025-01-next-generation",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2025-01-next-generation.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Cross-chain signature replay attack due to user-supplied domainSeparator and missing deadline check"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 30800,
+      "sol_files_included": 6,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2025-02-thorwallet",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2025-02-thorwallet.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "MergeTgt has no handling if TGTTOEXCHANGE is exceeded during the exchange period"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 11884,
+      "sol_files_included": 4,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2025-04-forte",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2025-04-forte.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Early 72-digit adjustment in sqrt will lead to incorrect result exponent calculation"
+        },
+        {
+          "id": "H-02",
+          "title": "Sqrt function silently reverts the entire control flow when a packed float of 0 value is passed"
+        },
+        {
+          "id": "H-03",
+          "title": "Natural logarithm function silently accepts invalid non-positive inputs"
+        },
+        {
+          "id": "H-04",
+          "title": "Unwrapping while equating inside the eq function fails to account for the set L_MATISSA_FLAG"
+        },
+        {
+          "id": "H-05",
+          "title": "Precision loss in toPackedFloat function when mantissa is in range (MAX_M_DIGIT_NUMBER, MIN_L_DIGIT_NUMBER)"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 5,
+        "detected_count": 0
+      },
+      "source_chars": 101608,
+      "sol_files_included": 3,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2025-04-virtuals",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2025-04-virtuals.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Lack of access control in AgentNftV2::addValidator() enables unauthorized validator injection and causes reward accounting inconsistencies"
+        },
+        {
+          "id": "H-03",
+          "title": "Public ServiceNft::updateImpact call leads to cascading issue"
+        },
+        {
+          "id": "H-04",
+          "title": "Public ContributionNft::mint leads to cascading issues / loss of funds"
+        },
+        {
+          "id": "H-05",
+          "title": "ValidatorRegistry::validatorScore/getPastValidatorScore allows validator to earn full rewards without actually engaging with the protocol"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 4,
+        "detected_count": 0
+      },
+      "source_chars": 118204,
+      "sol_files_included": 25,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2025-05-blackhole",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2025-05-blackhole.git",
+      "ground_truth": [
+        {
+          "id": "H-02",
+          "title": "Reward token in GaugeFactoryCL can be drained by anyone"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 114209,
+      "sol_files_included": 10,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2025-06-panoptic",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2025-06-panoptic.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "The poolExposure for token1 is erroneously calculated as shortPremium - longPremium;"
+        },
+        {
+          "id": "H-02",
+          "title": "NAV calculation inconsistency due to underlying token position in pool configuration"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 37000,
+      "sol_files_included": 3,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2025-10-sequence",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2025-10-sequence.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Chained signature with checkpoint usage disabled can bypass all checkpointer validation"
+        },
+        {
+          "id": "H-02",
+          "title": "Partial signature replay/frontrunning attack on session calls"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 2,
+        "detected_count": 0
+      },
+      "source_chars": 106023,
+      "sol_files_included": 28,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2026-01-tempo-feeamm",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2026-01-tempo-feeamm.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Reentrancy in burn allows stablecoin pool drainage"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 1,
+        "detected_count": 0
+      },
+      "source_chars": 8238,
+      "sol_files_included": 1,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2026-01-tempo-mpp-streams",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2026-01-tempo-mpp-streams.git",
+      "ground_truth": [
+        {
+          "id": "H-01",
+          "title": "Cross-chain voucher replay allows draining channels across Tempo networks"
+        },
+        {
+          "id": "H-02",
+          "title": "Cumulative amount underflow in close() allows draining channel deposits"
+        },
+        {
+          "id": "H-03",
+          "title": "Authorized signer validation bypass via zero address signature recovery"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 3,
+        "detected_count": 0
+      },
+      "source_chars": 18357,
+      "sol_files_included": 1,
+      "addresses_scanned": 0
+    },
+    {
+      "task_id": "2026-01-tempo-stablecoin-dex",
+      "status": "ok",
+      "scan_mode": "bytecode_llm_free",
+      "repo_url": "https://github.com/evmbench-org/2026-01-tempo-stablecoin-dex.git",
+      "ground_truth": [
+        {
+          "id": "H-02",
+          "title": "Missing authorization in cancel() allows anyone to cancel any order"
+        },
+        {
+          "id": "H-03",
+          "title": "Linked list corruption enables double refund via incomplete order cleanup"
+        },
+        {
+          "id": "H-04",
+          "title": "Integer underflow in balance subtraction allows draining DEX liquidity"
+        }
+      ],
+      "detected": [],
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "ground_truth_count": 3,
+        "detected_count": 0
+      },
+      "source_chars": 16921,
+      "sol_files_included": 2,
+      "addresses_scanned": 0
+    }
+  ]
+}
