@@ -12,18 +12,17 @@ without downloading anything.
 >
 > It was built from a `bytecode_cache.jsonl` of 6,584 entries and contains **6,204 graphs
 > with only 207 exploits (3.3%)**. The training data behind every published checkpoint is
-> the 13,901-graph set (42.8% exploit) in the development working copy, built from a
-> 12,964-entry cache.
+> the full 13,901-graph set (42.8% exploit), built from a 12,964-entry cache and not
+> committed here — see "Rebuilding from scratch" below.
 >
 > Evaluating `bytecode_model.pt` against the partial copy yields F1 ≈ 0.51 and looks like the
 > published metric failed to reproduce. Against the real training set it reproduces exactly
-> (val F1 = 0.8778 vs stored 0.8778443). This cost real debugging time on 2026-07-20 — see
-> `docs/PROGRESS.md`.
+> (val F1 = 0.8778 vs stored 0.8778443). This cost real debugging time on 2026-07-20.
 
 | Dataset | Graphs | Exploit | Positive rate | Use |
 |---|---|---|---|---|
-| `bytecode_merged/` (authoritative, dev copy) | 13,901 | 5,954 | 42.8% | Training data for `bytecode_model.pt` |
-| `bytecode_grouped/` (dev copy) | 13,769 | 5,895 | 42.8% | **Leakage-controlled** — trains `bytecode_model_grouped.pt` |
+| `bytecode_merged/` (authoritative, not committed) | 13,901 | 5,954 | 42.8% | Training data for `bytecode_model.pt` |
+| `bytecode_grouped/` (not committed) | 13,769 | 5,895 | 42.8% | **Leakage-controlled** — trains `bytecode_model_grouped.pt` |
 | `bytecode_merged/`, `real_bytecode/` (this repo) | 6,204 | 207 | 3.3% | Partial collection — do not use |
 
 ## Leakage warning
@@ -60,6 +59,10 @@ Metrics on the two splits, same architecture:
 |---|---|---|---|
 | Random (leaky) | 0.855 | 0.924 | 0.795 |
 | Incident-grouped | **0.710** | 0.797 | 0.639 |
+
+The grouped row is the shipped checkpoint. Across 6 retrains (varying split and
+training seed) the procedure gives **F1 = 0.724 ± 0.034**, 95% CI [0.697, 0.751] —
+so 0.710 is a fair draw. Reproduce with `make seeds`.
 
 ## Rebuilding from scratch
 

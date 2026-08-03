@@ -34,7 +34,7 @@ Calyx is a dual-layer blockchain security system combining Graph Neural Networks
 
 **Layer 1: Smart Contract Code Analysis**
 - ~~Source-code GNN: 3-layer GCN trained on 4,028 audit findings from 17 sources (F1=0.859, Recall=1.000)~~ — **withdrawn 2026-08-02.** The reported figure was the always-predict-exploit baseline, not a measurement of detection. See [Withdrawn: the source-code GNN](docs/RESULTS.md#withdrawn-the-source-code-gnn-result). This component is not part of the pipeline.
-- Bytecode GNN: CFG-based GNN for closed-source contracts, trained on 13,901 real+synthetic graphs (**F1=0.710, Recall=0.639** under a leakage-controlled incident-grouped split; the older F1=0.878 came from a random split with 81.5% incident overlap — see [RESULTS.md](docs/RESULTS.md))
+- Bytecode GNN: CFG-based GNN for closed-source contracts, trained on 13,901 real+synthetic graphs. Shipped checkpoint scores **F1=0.710, Recall=0.639** under a leakage-controlled incident-grouped split; across 6 retrains the procedure gives **F1 = 0.724 ± 0.034**, 95% CI [0.697, 0.751]. The older F1=0.878 came from a random split with 81.5% incident overlap — see [RESULTS.md](docs/RESULTS.md)
 - AM Pattern Detector: heuristic opcode-sequence scanner for AM3–AM8 asset-management vulnerabilities (no API); AM1/AM2 detected by TaintAnalyzer
 - Slither static analysis (90+ detectors) as a validation stage
 - AdversarialClassifier: 6-signal pre-attack deployment triage (Stage 9, LookAhead-style)
@@ -51,7 +51,7 @@ Calyx is a dual-layer blockchain security system combining Graph Neural Networks
 |-----------|-------------|--------|
 | **Calldata Verifier** | UI manipulation detection (ABI decoding + comparison) | Production-ready |
 | **GNN Analyzer (source)** | ~~3-layer GCN trained on 4,028 audit graphs, F1=0.859, Recall=1.000~~ | **Withdrawn** — metric was the class prior; not in the pipeline |
-| **GNN Analyzer (bytecode)** | 3-layer GCN trained on 13,901 real+synthetic graphs, F1=0.710, Recall=0.639 (leakage-controlled) | Trained + deployed |
+| **GNN Analyzer (bytecode)** | 3-layer GCN trained on 13,901 real+synthetic graphs; checkpoint F1=0.710, R=0.639 (leakage-controlled); 0.724 ± 0.034 over 6 seeds | Trained + deployed |
 | **AM Pattern Detector** | Heuristic opcode scanner for AM3–AM8 vulns (SoK DeFi Attacks), no API | Production-ready |
 | **Taint Analyzer** | Data-flow taint analysis: AM1/AM2 (SKANF Gap 2) + AM6 oracle taint + AM8 delegatecall | Production-ready |
 | **Similarity Scanner** | Opcode n-gram Jaccard similarity vs. exploit corpus (SoK arXiv:2208.13035) | Production-ready |

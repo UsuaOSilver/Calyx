@@ -169,7 +169,7 @@ INPUT
 | Decompiler | `detectors/bytecode_analyzer/decompiler.py` | REAL | 15s timeout, fallback |
 | Bytecode Graph Builder | `models/gnn/bytecode_graph_builder.py` | REAL | CFG graphs from bytecode |
 | Bytecode GNN Analyzer | `detectors/gnn_analyzer/bytecode_analyzer.py` | REAL | bytecode_model_grouped.pt (was bytecode_model.pt — the leaky checkpoint — until 2026-08-02) |
-| Bytecode GNN (trained) | `models/checkpoints/bytecode_model_grouped.pt` | REAL | F1=0.710, Recall=0.639, Precision=0.797 on 13,901 graphs, incident-grouped split (6-chain, mean+max pooling) |
+| Bytecode GNN (trained) | `models/checkpoints/bytecode_model_grouped.pt` | REAL | F1=0.710 (0.724 ± 0.034 over 6 seeds), Recall=0.639, Precision=0.797 on 13,901 graphs, incident-grouped split |
 | CFG Deobfuscator | `detectors/bytecode_analyzer/cfg_deobfuscator.py` | REAL | Gap 1: constant-fold + over-approx |
 | Taint Analyzer | `detectors/bytecode_analyzer/taint_analyzer.py` | REAL | Gap 2: AM1/AM2 + AM6 oracle taint (RETURNDATACOPY→SSTORE) + AM8 storage-derived DELEGATECALL |
 | SKANF Sensitive Constants | `detectors/bytecode_analyzer/skanf_sensitive.py` | REAL | 50 ETH+BSC DeFi addrs, 3 ERC-20 selectors |
@@ -243,11 +243,14 @@ Benchmark flag: `python scripts/benchmark_evmbench_detect.py --bytecode` — run
 
 Trained under a leakage-controlled incident-grouped split (`scripts/build_group_split.py`).
 
-| Metric | Value | Target | |
-|---|---|---|---|
-| F1 | **0.710** | ≥ 0.85 | ❌ |
-| Recall | **0.639** | ≥ 0.90 | ❌ |
-| Precision | **0.797** | — | — |
+| Metric | Value | Over 6 seeds | Target | |
+|---|---|---|---|---|
+| F1 | **0.710** | 0.724 ± 0.034, CI [0.697, 0.751] | ≥ 0.85 | ❌ |
+| Recall | **0.639** | 0.654 ± 0.059 | ≥ 0.90 | ❌ |
+| Precision | **0.797** | 0.815 ± 0.035 | — | — |
+
+The left column is this checkpoint; the seed column is the training procedure.
+0.710 falls inside the interval. See [RESULTS.md](RESULTS.md#seed-variance-2026-08-03).
 
 > **Prior checkpoint `bytecode_model.pt` scored F1=0.878 / Recall=0.840 / Precision=0.920 on
 > a random split — inflated.** 81.5% of its val exploit records shared an incident with train (recomputed 2026-08-02; the
