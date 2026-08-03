@@ -300,6 +300,17 @@ data/datasets/ood/*.jsonl
 data/collectors/bytecode_cache.jsonl
 data/collectors/.scraper_progress.json
 data/rag_index/
+# Funding / strategy notes — deliberately not published. The engineering
+# findings from this work live in docs/AUDIT_LOG.md, which is committed.
+docs/GRANT_READINESS_PLAN.md
+
 results/
+# Small result artifacts that documentation cites as evidence are kept.
+!results/
+results/*
+!results/multi_seed_available_data.json
+!results/evmbench_detect_bytecode/
+results/evmbench_detect_bytecode/*
+!results/evmbench_detect_bytecode/aggregate.json
 docs/DEMO.md
 docs/calyx_midterm_report.md
