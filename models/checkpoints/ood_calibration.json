@@ -1,0 +1,23 @@
+{
+  "generated": "2026-08-02",
+  "checkpoint": "bytecode_model_grouped.pt",
+  "n_positive": 21,
+  "n_negative": 48,
+  "auc": 0.7192,
+  "platt": {
+    "a": 0.367537,
+    "b": -1.669583
+  },
+  "threshold_raw": 0.9755,
+  "loo_cv": {
+    "recall": 0.4762,
+    "fp_rate": 0.0833,
+    "brier": 0.1811,
+    "logloss": 0.5518
+  },
+  "in_sample": {
+    "recall": 0.5238,
+    "fp_rate": 0.0833
+  },
+  "note": "Reported loo_cv figures are nested leave-one-out; in_sample is shown only to expose selection optimism. Do not quote in_sample."
+}
