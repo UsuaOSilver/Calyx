@@ -155,13 +155,20 @@ INPUT
 
 ### Built and Real
 
+> Every path in this table resolves in this repository, and every metric is either
+> reproducible via `make verify` or explicitly marked withdrawn. Until 2026-08-26 five
+> rows named files that had never been committed here — including a `PRODUCTION` row
+> claiming "8/8 tests pass" for an absent file, and `scripts/monitor.py` imported one of
+> them, so it raised `ModuleNotFoundError` on a fresh clone. The code has been committed
+> and the claims checked.
+
 | Component | File | Status | Key Metric |
 |---|---|---|---|
-| Calldata Verifier | `detectors/calldata_verifier/verifier.py` | PRODUCTION | 8/8 tests pass |
+| Calldata Verifier | `detectors/calldata_verifier/verifier.py` | PRODUCTION | 8/8 tests pass (`make test`) |
 | GNN Model | `models/gnn/model.py` | REAL | F1=0.710, Recall=0.639 (leakage-controlled split) |
-| GNN Analyzer | `detectors/gnn_analyzer/analyzer.py` | REAL | Wired to bytecode_model.pt |
-| Slither Wrapper | `analysis/static/slither_analyzer.py` | REAL | Hybrid Recall=1.000 ⚠️ unverified — see caveat below |
-| Hybrid Analyzer | `analysis/hybrid_analyzer.py` | REAL | F1=0.817 |
+| GNN Analyzer | `detectors/gnn_analyzer/analyzer.py` | REAL | Generic `CalyxGNN` wrapper. Defaults to `bytecode_model_grouped.pt`; the source-code configuration it was written for is **withdrawn** |
+| Slither Wrapper | `analysis/static/slither_analyzer.py` | REAL | Runs Slither; requires source. **No metric** — the hybrid figure it fed is withdrawn |
+| Hybrid Analyzer | `analysis/hybrid_analyzer.py` | REAL | Code runs; its ~~F1=0.817~~ is **withdrawn** — constant predictor, `TP=69 FP=31 TN=0 FN=0` |
 | Etherscan Client | `integrations/etherscan_client.py` | REAL | V2 API, 5 networks |
 | CFG Profiler | `detectors/bytecode_analyzer/cfg_profiler.py` | REAL | Tested on MEV bot |
 | AM Pattern Detector | `detectors/bytecode_analyzer/cfg_profiler.AMPatternDetector` | REAL | AM3–AM8 (AM7: permissionless SSTORE; AM8: SLOAD→DELEGATECALL pattern; SoK arXiv:2208.13035) |

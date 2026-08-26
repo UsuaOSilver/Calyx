@@ -13,12 +13,12 @@
 
 | Suite | Passed | Skipped | Failed | Run |
 |---|---|---|---|---|
-| `tests/` (full suite) | 352 | 29 | 0 | 2026-08-03 |
+| `tests/` + `detectors/calldata_verifier/tests/` | 360 | 29 | 0 | 2026-08-26 |
 | `packages/leakaudit/tests/` | 30 | 0 | 0 | 2026-08-03 |
 
 ```
 make verify
-# 352 passed, 29 skipped   (project)
+# 360 passed, 29 skipped   (project)
 #  30 passed               (leakaudit)
 ```
 
@@ -462,22 +462,36 @@ Retrained 2026-03-22 after full 725-PoC scrape.
 | Early stop | epoch 33 (best epoch 18) |
 
 Note: This checkpoint trains and evaluates within the same real-data distribution.
-`bytecode_model.pt` (above) is the production checkpoint used in `BytecodePipeline`
-because it was evaluated on a larger, more diverse dataset.
+`bytecode_model_grouped.pt` is the production checkpoint used in `BytecodePipeline`
+(`detectors/gnn_analyzer/bytecode_analyzer.py`). It was `bytecode_model.pt` until
+2026-08-02, which meant the deployed pipeline was serving the leakage-inflated model
+— see [AUDIT_LOG.md](AUDIT_LOG.md), finding 3.
 
 ### vs. Literature baselines
 
-| System | F1 | Recall | Precision | Notes |
-|---|---|---|---|---|
-| **Calyx GNN (bytecode_model.pt)** | **0.878** | 0.840 | 0.920 | Real + synthetic, 13,901 graphs, mean+max pooling |
-| **Calyx GNN (best_model.pt)** | **0.994** | 1.000 | — | Single-source val, random split — not leakage-controlled; not comparable to the rows below |
-| ReDetect (Sichuan Univ., 2025) | — | 0.983 | 0.946 | 45-contract ground truth, GAT+taint |
-| Mythril (baseline) | — | 0.68 | 0.76 | Standard symbolic execution |
-| Slither (baseline) | — | ~0.48 | — | Static analysis only |
-| ~~CalyxGNN (week 10 hybrid)~~ | ~~0.817~~ | — | — | **Withdrawn** — confirmed constant predictor, `TP=69 FP=31 TN=0 FN=0`; see below |
+> **Read this table with care.** The Calyx rows and the literature rows were not
+> measured under comparable conditions, and only the first row is leakage-controlled.
+> No published baseline has been run on the incident-grouped split, so there is
+> currently **no like-for-like comparison** on this task.
 
-**Key advantage over Mythril/Slither:** Operates on raw bytecode with no source code.
-Mythril and Slither require compilable Solidity.
+| System | F1 | Recall | Precision | Leakage-controlled | Notes |
+|---|---|---|---|---|---|
+| **Calyx GNN (`bytecode_model_grouped.pt`)** — shipped | **0.710** | 0.639 | 0.797 | ✅ incident-grouped | Single seed. Over 6 seeds the procedure gives **0.724 ± 0.034**, 95% CI [0.697, 0.751] |
+| ~~Calyx GNN (`bytecode_model.pt`)~~ | ~~0.878~~ | ~~0.840~~ | ~~0.920~~ | ❌ random split | **Superseded.** Val F1; 81.5% of val exploits shared an incident with train. Retained only for the leakage comparison |
+| ~~Calyx GNN (`best_model.pt`)~~ | ~~0.994~~ | ~~1.000~~ | — | ❌ random split | **Not comparable.** Single-source val |
+| ~~CalyxGNN (week 10 hybrid)~~ | ~~0.817~~ | — | — | ❌ | **Withdrawn** — constant predictor, `TP=69 FP=31 TN=0 FN=0` |
+| ReDetect (Sichuan Univ., 2025) | — | 0.983 | 0.946 | not reported | 45-contract ground truth, GAT+taint |
+| Mythril (baseline) | — | 0.68 | 0.76 | n/a | Symbolic execution; requires source |
+| Slither (baseline) | — | ~0.48 | — | n/a | Static analysis; requires source |
+
+Under matched conditions — same architecture, same data, retrained per split — leakage
+was worth **14.5 F1 points** (0.855 → 0.710). See
+[What leakage was worth](#what-leakage-was-worth). The 0.878 above is a *validation*
+figure and is not the other half of that comparison.
+
+**Key advantage over Mythril/Slither:** operates on raw bytecode with no source code.
+Both require compilable Solidity — which is also why neither can be run on this split
+to produce the missing baseline.
 
 ---
 
