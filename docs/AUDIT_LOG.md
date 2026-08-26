@@ -1,8 +1,8 @@
 # Self-audit log — 2026-08-02/03, 2026-08-26
 
-An audit of Calyx's own reported numbers, run by the author before publication.
-Seven findings, six of them problems with claims this project was making about
-itself. Every one is reproducible from a clean checkout.
+Seven findings from auditing this project's own reported numbers. Six are
+problems with claims Calyx was making about itself. Every one is reproducible
+from a clean checkout.
 
 Nothing here was prompted by a reviewer or a bug report. The trigger was a single
 suspicious digit: a model reporting `Recall = 1.000`.

@@ -1,9 +1,9 @@
 # Calyx — Results & Competitive Benchmarks
 
-*Last updated: 2026-08-03. All results measured on this machine unless noted.*
+*Last updated: 2026-08-26. All results measured on this machine unless noted.*
 
-> **Several results in this document were withdrawn or corrected on 2026-08-02/03
-> by the author's own audit.** Start with [AUDIT_LOG.md](AUDIT_LOG.md) for what
+> **Several results in this document were withdrawn or corrected by a self-audit
+> on 2026-08-02/03.** Start with [AUDIT_LOG.md](AUDIT_LOG.md) for what
 > changed and why; run `make verify` to check it. Withdrawn figures are struck
 > through rather than deleted, so the record of what was claimed survives.
 
