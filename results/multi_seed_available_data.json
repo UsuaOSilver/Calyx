@@ -1,5 +1,5 @@
 {
-  "source": "/root/Calyx/data/datasets/bytecode_merged",
+  "source": "data/datasets/bytecode_merged",
   "seeds": [
     42,
     43,
