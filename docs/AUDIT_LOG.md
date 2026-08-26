@@ -1,7 +1,7 @@
-# Self-audit log — 2026-08-02/03
+# Self-audit log — 2026-08-02/03, 2026-08-26
 
 An audit of Calyx's own reported numbers, run by the author before publication.
-Six findings, five of them problems with claims this project was making about
+Seven findings, six of them problems with claims this project was making about
 itself. Every one is reproducible from a clean checkout.
 
 Nothing here was prompted by a reviewer or a bug report. The trigger was a single
@@ -34,6 +34,7 @@ node feature, so the finding is checkable without them.
 | 4 | The published leakage figures themselves did not reproduce | **Corrected** |
 | 5 | EVMbench bytecode mode cannot run on that benchmark at all | **Closed, N/A** |
 | 6 | F1 = 0.710 was a single seed with no interval | **Quantified: 0.724 ± 0.034** |
+| 7 | The architecture doc listed five components that were never committed | **Fixed** |
 
 ---
 
@@ -191,6 +192,60 @@ architecture; the only difference is evaluation size:
 
 Variance is dominated by how much you are measuring on, not by the model. A
 point estimate quoted without an interval hides which regime you are in.
+
+---
+
+### 7. The architecture doc described components that were not in the repository
+
+Found 2026-08-26, while checking that every path in `ARCHITECTURE.md` resolved.
+Five rows of the table headed **"Built and Real"** named files that had never been
+committed to this repository — zero commits touching them anywhere in its history:
+
+| Claimed | Path | Claimed status |
+|---|---|---|
+| Calldata Verifier | `detectors/calldata_verifier/verifier.py` | `PRODUCTION` — "8/8 tests pass" |
+| Hybrid Analyzer | `analysis/hybrid_analyzer.py` | `REAL` — "F1=0.817" |
+| Slither Wrapper | `analysis/static/slither_analyzer.py` | `REAL` |
+| GNN Analyzer | `detectors/gnn_analyzer/analyzer.py` | `REAL` |
+| Decompiler | `detectors/bytecode_analyzer/decompiler.py` | `REAL` |
+
+The code existed in a local working tree; it had simply never been committed. That
+distinction does not help a reader, who had no way to run any of it.
+
+Three consequences, none of which the test suite could catch — nothing imported the
+missing modules, so 352 tests passed with a broken tree:
+
+1. **`scripts/monitor.py` failed on a fresh clone.** Line 51 imports
+   `CalldataVerifier`; the package had no `__init__.py` and no module.
+   `ModuleNotFoundError`.
+2. **"8/8 tests pass" had never been checked here.** The tests were real and do pass
+   — but that was unverifiable from this repository until now.
+3. **`F1 = 0.817` was still listed as a live metric** of the Hybrid Analyzer, having
+   already been withdrawn under finding 2 as a constant predictor.
+
+Two further defects surfaced once the code was committed and actually run:
+
+- **`analyzer.py` defaulted to `bytecode_model.pt`** — the leakage-inflated
+  checkpoint. This is finding 3 a second time, in a file that escaped that fix by
+  not being in the repository when it was made. Now defaults to
+  `bytecode_model_grouped.pt`.
+- **`decompiler.py` could not be imported at all** under the Python the project's own
+  checks run on (3.8): it used `dict[str, Any]` and `str.removeprefix`, both 3.9+.
+
+Fixed by committing all five components with their tests, adding `eth-abi` to
+`requirements.txt`, and wiring the verifier's tests into `make test` (352 → 360).
+Every path in the component table now resolves, and every metric in it is either
+reproducible via `make verify` or marked withdrawn.
+
+Two documentation defects on the same path were fixed alongside: the README's clone
+URL was a `yourusername` placeholder, and the `make verify` it advertises failed on a
+fresh clone because `pip install -r requirements.txt` does not install `leakaudit`.
+
+**What this one says.** The first six findings were about numbers that did not mean
+what they claimed. This one is about a claim that could not be checked at all — the
+repository documented a system more complete than the one it shipped. It was found
+by mechanically resolving every path in a table rather than by reading it, which is
+the only method that would have found it.
 
 ---
 

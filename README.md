@@ -10,11 +10,12 @@
 
 > ### 📋 Read this first: [docs/AUDIT_LOG.md](docs/AUDIT_LOG.md)
 >
-> On 2026-08-02/03 I audited this project's own reported numbers. Six findings,
-> five of them problems with claims made here: two results withdrawn (both turned
-> out to be always-predict-positive baselines), one deployment bug where the
-> pipeline was running a leakage-inflated checkpoint, and a correction to the
-> leakage figures from the *previous* audit.
+> I audited this project's own reported numbers. Seven findings, six of them
+> problems with claims made here: two results withdrawn (both turned out to be
+> always-predict-positive baselines), one deployment bug where the pipeline was
+> running a leakage-inflated checkpoint, a correction to the leakage figures from
+> the *previous* audit, and an architecture doc that listed five components which
+> had never been committed — one of them marked `PRODUCTION`.
 >
 > Withdrawn numbers are struck through below rather than deleted. Every finding
 > is reproducible: `make verify`.
