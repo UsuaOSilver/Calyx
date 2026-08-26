@@ -75,7 +75,7 @@ seeds:
 
 # ── tests ─────────────────────────────────────────────────────────────────────
 test:
-	PYTHONPATH=. $(PY) -m pytest tests/ -q
+	PYTHONPATH=. $(PY) -m pytest tests/ detectors/calldata_verifier/tests/ -q
 
 test-leakaudit:
 	cd packages/leakaudit && ../../$(PY) -m pytest tests/ -q
