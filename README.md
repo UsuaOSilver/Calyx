@@ -264,13 +264,17 @@ PyTorch 2.0+
 ### Installation
 
 ```bash
-git clone https://github.com/yourusername/calyx.git
-cd calyx
+git clone https://github.com/UsuaOSilver/Calyx.git
+cd Calyx
 
 python -m venv venv
 source venv/bin/activate
 
-pip install -r requirements.txt
+make install          # requirements.txt + the leakaudit package (editable)
+
+# Equivalent, if you prefer pip directly:
+#   pip install -r requirements.txt
+#   pip install -e packages/leakaudit
 
 cp .env.example .env
 # Add ETHERSCAN_API_KEY to .env (required for bytecode fetch; analysis itself needs no API key)
